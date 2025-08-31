@@ -1,29 +1,51 @@
 package AST;
 
-public class ThisStatement {
-    private String variableName;
-    private String assignedName;
+import java.util.ArrayList;
+import java.util.List;
 
-    public String getVariableName() {
-        return variableName;
-    }
-    public void setVariableName(String variableName) {
-        this.variableName = variableName;
+public class ThisStatement extends Statement {
+    private final List<Expression> accessedExpressions = new ArrayList<>();
+    private Expression assignedExpression; // ممكن يكون null
+
+    public List<Expression> getAccessedExpressions() {
+        return accessedExpressions;
     }
 
-    public String getAssignedName() {
-        return assignedName;
+    public void addAccessedExpression(Expression expr) {
+        this.accessedExpressions.add(expr);
     }
-    public void setAssignedName(String assignedName) {
-        this.assignedName = assignedName;
+
+    public Expression getAssignedExpression() {
+        return assignedExpression;
+    }
+
+    public void setAssignedExpression(Expression assignedExpression) {
+        this.assignedExpression = assignedExpression;
     }
 
     @Override
-    public String toString() {
-        return "ThisStatement{" +
-                "variableName='" + variableName + '\'' +
-                ", assignedName='" + assignedName + '\'' +
-                '}';
+    public void print(String indent) {
+        // إذا ما في accessedExpressions ولا assignedExpression → ما يطبع شيء
+        if (accessedExpressions.isEmpty() && assignedExpression == null) {
+            return;
+        }
+
+        printIndent(indent);
+        System.out.println("ThisStatement");
+
+        // طباعة الـ expressions اللي بعد this
+        for (Expression expr : accessedExpressions) {
+            if (expr != null) {
+                expr.print(indent + "  ");
+            }
+        }
+
+        // طباعة قيمة الإسناد إن وجدت
+        if (assignedExpression != null) {
+            printIndent(indent + "  ");
+            System.out.println("AssignedExpression:");
+            assignedExpression.print(indent + "    ");
+        }
     }
 
 }

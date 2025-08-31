@@ -3,20 +3,12 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CallFunctios {
+public class CallFunctios extends Statement {
     private String functionName;
     private final List<Expression> arguments = new ArrayList<>();
 
-    public String getFunctionName() {
-        return functionName;
-    }
-
     public void setFunctionName(String functionName) {
         this.functionName = functionName;
-    }
-
-    public List<Expression> getArguments() {
-        return arguments;
     }
 
     public void addArgument(Expression expr) {
@@ -24,21 +16,27 @@ public class CallFunctios {
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("CallFunctios:\n");
-        sb.append(indent).append("  functionName: ").append(functionName).append("\n");
-        sb.append(indent).append("  arguments:\n");
-        for (Expression arg : arguments) {
-            if (arg != null) {
-                sb.append(arg.toString(indent + "    "));
-            } else {
-                sb.append(indent).append("    null\n");
+    public void print(String indent) {
+        // تحقق أولًا: إذا كانت كل الخصائص فارغة أو null، لا نطبع شيء
+        boolean hasArguments = arguments.stream().anyMatch(arg -> arg != null);
+        if (functionName == null && !hasArguments) return;
+
+        printIndent(indent);
+        System.out.println("CallFunctios:");
+
+        if (functionName != null) {
+            printIndent(indent + "  ");
+            System.out.println("functionName: " + functionName);
+        }
+
+        if (hasArguments) {
+            printIndent(indent + "  ");
+            System.out.println("arguments:");
+            for (Expression arg : arguments) {
+                if (arg != null) {
+                    arg.print(indent + "    ");
+                }
             }
         }
-        return sb.toString();
     }
 }

@@ -2,27 +2,27 @@ package AST;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
-public class Block {
-    private List<Statement> statementArrayList = new ArrayList<>();
+public class Block extends ASTNode {
+    private final List<Statement> statementArrayList = new ArrayList<>();
+
     public List<Statement> getStatementArrayList() {
         return statementArrayList;
     }
-    public void setStatementArrayList(List<Statement> statementArrayList) {
-        this.statementArrayList = statementArrayList;
-    }
 
     @Override
-    public String toString() {
-        return toString("    ");
-    }
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
+    public void print(String indent) {
+        boolean hasNonNull = statementArrayList.stream().anyMatch(Objects::nonNull);
+        if (!hasNonNull) {
+            return; // لا شيء للطباعة
+        }
+        printIndent(indent);
+        System.out.println("Block:");
         for (Statement stmt : statementArrayList) {
             if (stmt != null) {
-                sb.append(indent).append("statementArrayList:\n").append(stmt).append("\n");
+                stmt.print(indent + "  ");
             }
         }
-        return sb.toString();
     }
 }

@@ -1,6 +1,6 @@
 package AST;
 
-public class ObjectInterface {
+public class ObjectInterface extends Statement {
     private String name;
     private String typeName;
     private ObjectInterfaceBody objectInterfaceBody;
@@ -11,14 +11,12 @@ public class ObjectInterface {
     public void setName(String name) {
         this.name = name;
     }
-
     public String getTypeName() {
         return typeName;
     }
     public void setTypeName(String typeName) {
         this.typeName = typeName;
     }
-
     public ObjectInterfaceBody getObjectInterfaceBody() {
         return objectInterfaceBody;
     }
@@ -27,21 +25,32 @@ public class ObjectInterface {
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // إذا كانت كل الخصائص null ولا يوجد جسم، لا نطبع شيئًا
+        if (name == null && typeName == null && objectInterfaceBody == null) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("ObjectInterface:\n");
-        sb.append(indent).append("  Name: ").append(name != null ? name : "null").append("\n");
-        sb.append(indent).append("  TypeName: ").append(typeName != null ? typeName : "null").append("\n");
-        sb.append(indent).append("  ObjectInterfaceBody:\n");
-        if (objectInterfaceBody != null) {
-            sb.append(objectInterfaceBody.toString(indent + "    "));
-        } else {
-            sb.append(indent).append("    null\n");
+        printIndent(indent);
+        System.out.println("ObjectInterface {");
+
+        String childIndent = indent + "    ";
+
+        if (name != null) {
+            printIndent(childIndent);
+            System.out.println("name: " + name);
         }
-        return sb.toString();
+
+        if (typeName != null) {
+            printIndent(childIndent);
+            System.out.println("typeName: " + typeName);
+        }
+
+        if (objectInterfaceBody != null) {
+            printIndent(childIndent);
+            System.out.println("objectInterfaceBody:");
+            objectInterfaceBody.print(childIndent + "    ");
+        }
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

@@ -6,583 +6,893 @@ import antlr.HTMLParser;
 import antlr.HTMLParserBaseVisitor;
 import org.antlr.v4.runtime.tree.ParseTree;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import SemanticCheck.SemanticCheck;
 import SemanticCheck.CheckImport;
 import SemanticCheck.FunctionErrorCheck;
 import SemanticCheck.CheckTag;
+import SemanticCheck.CheckUniqueSelector;
 public class VisitorCompiler extends HTMLParserBaseVisitor {
     TableStructure symbolTable = new TableStructure();
-
     public VisitorCompiler() {
     }
 
     @Override
     public Object visitProgram(HTMLParser.ProgramContext ctx) {
         Program programNode = new Program();
-        List<Statement> statements = new ArrayList<>();
-        for (HTMLParser.StatementContext stmtCtx : ctx.statement()) {
-            Statement stmt = (Statement) visit(stmtCtx);
-            statements.add(stmt);
+        if (ctx.statement() != null) {
+            List<Statement> statements = new ArrayList<>();
+            for (HTMLParser.StatementContext stmtCtx : ctx.statement()) {
+                Statement stmt = (Statement) visit(stmtCtx);
+                if (stmt != null) {
+                    statements.add(stmt);
+                }
+            }
+            programNode.setStatementArrayList(statements);
+            System.out.println("\n================== Symbol Table ==================");
+            symbolTable.printTable();
+            SemanticCheck semanticCheck = new SemanticCheck(symbolTable);
+            boolean passed = semanticCheck.check();
+            System.out.println("\nSemantic check status: " + (passed ? "Passed ✅" : "Failed ❌"));
+            System.out.println("\n================== Symbol Table2 ==================");
+            symbolTable.printImportTable();
+            CheckImport importc=new CheckImport(symbolTable);
+            boolean passed1 = importc.check();
+            System.out.println("\nSemantic check status: " + (passed1 ? "Passed ✅" : "Failed ❌"));
+            System.out.println("\n================== Symbol Table3 ==================");
+            symbolTable.printFunctionTable();
+            FunctionErrorCheck function =new FunctionErrorCheck(symbolTable);
+            boolean passed2 = function.check();
+            System.out.println("\nSemantic check status: " + (passed2 ? "Passed ✅" : "Failed ❌"));
+            CheckTag tagChecker = new CheckTag(symbolTable);
+            boolean tagsValid = tagChecker.check();
+            System.out.println("Tag matching status: " + (tagsValid ? "Passed ✅" : "Failed ❌"));
+            System.out.println("\n================== Symbol Table3 ==================");
+            symbolTable.printTagTable();
+            CheckUniqueSelector checkUniqueSelector=new CheckUniqueSelector(symbolTable);
+            boolean passed4 = checkUniqueSelector.check();
+            System.out.println("Tag matching status: " + (passed4 ? "Passed ✅" : "Failed ❌"));
+            System.out.println("\n================== Symbol Table4 ==================");
+            symbolTable.printSelectorTable();
         }
-        programNode.setStatementArrayList(statements);
-        // Print the symbol table at the end of parsing
-        System.out.println("\n================== Symbol Table ==================");
-        symbolTable.printTable();
-        SemanticCheck semanticCheck = new SemanticCheck(symbolTable);
-        boolean passed = semanticCheck.check();
-        System.out.println("\nSemantic check status: " + (passed ? "Passed ✅" : "Failed ❌"));
-        System.out.println("\n================== Symbol Table2 ==================");
-        symbolTable.printImportTable();
-
-
-
-        CheckImport importc=new CheckImport(symbolTable);
-
-
-        boolean passed1 = importc.check();
-
-        System.out.println("\nSemantic check status: " + (passed1 ? "Passed ✅" : "Failed ❌"));
-        System.out.println("\n================== Symbol Table3 ==================");
-        symbolTable.printFunctionTable();
-        FunctionErrorCheck function =new FunctionErrorCheck(symbolTable);
-        boolean passed2 = function.check();
-        System.out.println("\nSemantic check status: " + (passed2 ? "Passed ✅" : "Failed ❌"));
-////////////////
-        CheckTag tagChecker = new CheckTag(symbolTable);
-        boolean tagsValid = tagChecker.check();
-        System.out.println("Tag matching status: " + (tagsValid ? "Passed ✅" : "Failed ❌"));
-        System.out.println("\n================== Symbol Table3 ==================");
-        symbolTable.printTagTable();
         return programNode;
     }
 
     @Override
-    public Object visitStatement(HTMLParser.StatementContext ctx) {
-        Statement statementNode = new Statement();
-        if (ctx.declaration() != null) {
-            Declaration decl = (Declaration) visit(ctx.declaration());
-            statementNode.setDeclaration(decl);
-        } else if (ctx.htmlProgram() != null) {
-            HtmlProgram html = (HtmlProgram) visit(ctx.htmlProgram());
-            statementNode.setHtmlProgram(html);
-        } else if (ctx.cssProgram() != null) {
-            CssProgram css = (CssProgram) visit(ctx.cssProgram());
-            statementNode.setCssProgram(css);
-        } else if (ctx.variableDeclaration() != null) {
-            VariableDeclaration varDecl = (VariableDeclaration) visit(ctx.variableDeclaration());
-            statementNode.setVariableDeclaration(varDecl);
-        } else if (ctx.importModelDeclaration() != null) {
-            ImportModelDeclaration imp = (ImportModelDeclaration) visit(ctx.importModelDeclaration());
-            statementNode.setImportModelDeclaration(imp);
-        } else if (ctx.exportModelDeclaration() != null) {
-            ExportModelDeclaration exp = (ExportModelDeclaration) visit(ctx.exportModelDeclaration());
-            statementNode.setExportModelDeclaration(exp);
-        } else if (ctx.functionDeclaration() != null) {
-            FunctionDeclaration func = (FunctionDeclaration) visit(ctx.functionDeclaration());
-            statementNode.setFunctionDeclaration(func);
-        } else if (ctx.classDeclaration() != null) {
-            ClassDeclaration cls = (ClassDeclaration) visit(ctx.classDeclaration());
-            statementNode.setClassDeclaration(cls);
-        } else if (ctx.interfaceDeclaration() != null) {
-            InterfaceDeclaration interf = (InterfaceDeclaration) visit(ctx.interfaceDeclaration());
-            statementNode.setInterfaceDeclaration(interf);
-        } else if (ctx.objectCreation() != null) {
-            ObjectCreation obj = (ObjectCreation) visit(ctx.objectCreation());
-            statementNode.setObjectCreation(obj);
-        } else if (ctx.enumDeclaration() != null) {
-            EnumDeclaration en = (EnumDeclaration) visit(ctx.enumDeclaration());
-            statementNode.setEnumDeclaration(en);
-        } else if (ctx.consolDeclaration() != null) {
-            ConsolDeclaration con = (ConsolDeclaration) visit(ctx.consolDeclaration());
-            statementNode.setConsolDeclaration(con);
-        } else if (ctx.expressionStatement() != null) {
-            ExpressionStatement exp = (ExpressionStatement) visit(ctx.expressionStatement());
-            statementNode.setExpressionStatement(exp);
-        } else if (ctx.returnStatement() != null) {
-            ReturnStatement ret = (ReturnStatement) visit(ctx.returnStatement());
-            statementNode.setReturnStatement(ret);
-        } else if (ctx.throwStatement() != null) {
-            ThrowStatement thr = (ThrowStatement) visit(ctx.throwStatement());
-            statementNode.setThrowStatement(thr);
-        } else if (ctx.objectClass() != null) {
-            ObjectClass objClass = (ObjectClass) visit(ctx.objectClass());
-            statementNode.setObjectClass(objClass);
-        } else if (ctx.objectInterface() != null) {
-            ObjectInterface objInt = (ObjectInterface) visit(ctx.objectInterface());
-            statementNode.setObjectInterface(objInt);
-        } else if (ctx.callFunctios() != null) {
-            CallFunctios call = (CallFunctios) visit(ctx.callFunctios());
-            statementNode.setCallFunctios(call);
-        } else if (ctx.assignment() != null) {
-            Assignment assign = (Assignment) visit(ctx.assignment());
-            statementNode.setAssignment(assign);
-        } else if (ctx.emitStatement() != null) {
-            EmitStatement emit = (EmitStatement) visit(ctx.emitStatement());
-            statementNode.setEmitStatement(emit);
-        } else if (ctx.thisStatement() != null) {
-            ThisStatement thisStmt = (ThisStatement) visit(ctx.thisStatement());
-            statementNode.setThisStatement(thisStmt);
-        }
-        return statementNode;
+    public Declaration visitDeclarationStat(HTMLParser.DeclarationStatContext ctx) {
+        return (Declaration) visit(ctx.declaration());
     }
 
     @Override
-    public Object visitDeclaration(HTMLParser.DeclarationContext ctx) {
-        Declaration declarationNode = new Declaration();
-        if (ctx.serviceDeclaration() != null) {
-            ServiceDeclaration service = (ServiceDeclaration) visit(ctx.serviceDeclaration());
-            declarationNode.setServiceDeclaration(service);
-        } else if (ctx.componentDeclaration() != null) {
-            ComponentDeclaration component = (ComponentDeclaration) visit(ctx.componentDeclaration());
-            declarationNode.setComponentDeclaration(component);
-        }
-        return declarationNode;
+    public HtmlProgram visitHtmlProgramStat(HTMLParser.HtmlProgramStatContext ctx) {
+        return (HtmlProgram) visit(ctx.htmlProgram());
     }
 
     @Override
-    public Object visitComponentDeclaration(HTMLParser.ComponentDeclarationContext ctx) {
-        ComponentDeclaration componentDeclaration = new ComponentDeclaration();
-        List<ComponentBody> bodyList = new ArrayList<>();
-        int line = ctx.getStart().getLine();
+    public CssProgram visitCssProgramStat(HTMLParser.CssProgramStatContext ctx) {
+        return (CssProgram) visit(ctx.cssProgram());
+    }
 
+    @Override
+    public VariableDeclaration visitVariableDeclarationStat(HTMLParser.VariableDeclarationStatContext ctx) {
+        return (VariableDeclaration) visit(ctx.variableDeclaration());
+    }
 
+    @Override
+    public ImportModelDeclaration visitImportModelDeclarationStat(HTMLParser.ImportModelDeclarationStatContext ctx) {
+        return (ImportModelDeclaration) visit(ctx.importModelDeclaration());
+    }
 
-      symbolTable.addRow("decorator", "@Component", line, null);
-//        symbolTable.addImportRow("decorator", "@Component", line, null, true, true);
+    @Override
+    public ExportModelDeclaration visitExportModelDeclarationStat(HTMLParser.ExportModelDeclarationStatContext ctx) {
+        return (ExportModelDeclaration) visit(ctx.exportModelDeclaration());
+    }
 
-        boolean hasSelector = false;
+    @Override
+    public FunctionDeclaration visitFunctionDeclarationStat(HTMLParser.FunctionDeclarationStatContext ctx) {
+        return (FunctionDeclaration) visit(ctx.functionDeclaration());
+    }
 
+    @Override
+    public ClassDeclaration visitClassDeclarationStat(HTMLParser.ClassDeclarationStatContext ctx) {
+        return (ClassDeclaration) visit(ctx.classDeclaration());
+    }
+
+    @Override
+    public InterfaceDeclaration visitInterfaceDeclarationStat(HTMLParser.InterfaceDeclarationStatContext ctx) {
+        return (InterfaceDeclaration) visit(ctx.interfaceDeclaration());
+    }
+
+    @Override
+    public ObjectCreation visitObjectCreationStat(HTMLParser.ObjectCreationStatContext ctx) {
+        return (ObjectCreation) visit(ctx.objectCreation());
+    }
+
+    @Override
+    public EnumDeclaration visitEnumDeclarationStat(HTMLParser.EnumDeclarationStatContext ctx) {
+        return (EnumDeclaration) visit(ctx.enumDeclaration());
+    }
+
+    @Override
+    public ConsolDeclaration visitConsolDeclarationStat(HTMLParser.ConsolDeclarationStatContext ctx) {
+        return (ConsolDeclaration) visit(ctx.consolDeclaration());
+    }
+
+    @Override
+    public ExpressionStatement visitExpressionStatementStat(HTMLParser.ExpressionStatementStatContext ctx) {
+        return (ExpressionStatement) visit(ctx.expressionStatement());
+    }
+
+    @Override
+    public ReturnStatement visitReturnStatementStat(HTMLParser.ReturnStatementStatContext ctx) {
+        return (ReturnStatement) visit(ctx.returnStatement());
+    }
+
+    @Override
+    public ThrowStatement visitThrowStatementStat(HTMLParser.ThrowStatementStatContext ctx) {
+        return (ThrowStatement) visit(ctx.throwStatement());
+    }
+
+    @Override
+    public ObjectClass visitObjectClassStat(HTMLParser.ObjectClassStatContext ctx) {
+        return (ObjectClass) visit(ctx.objectClass());
+    }
+
+    @Override
+    public ObjectInterface visitObjectInterfaceStat(HTMLParser.ObjectInterfaceStatContext ctx) {
+        return (ObjectInterface) visit(ctx.objectInterface());
+    }
+
+    @Override
+    public CallFunctios visitCallFunctiosStat(HTMLParser.CallFunctiosStatContext ctx) {
+        return (CallFunctios) visit(ctx.callFunctios());
+    }
+
+    @Override
+    public Assignment visitAssignmentStat(HTMLParser.AssignmentStatContext ctx) {
+        return (Assignment) visit(ctx.assignment());
+    }
+
+    @Override
+    public EmitStatement visitEmitStatementStat(HTMLParser.EmitStatementStatContext ctx) {
+        return (EmitStatement) visit(ctx.emitStatement());
+    }
+
+    @Override
+    public ThisStatement visitThisStatementStat(HTMLParser.ThisStatementStatContext ctx) {
+        return (ThisStatement) visit(ctx.thisStatement());
+    }
+
+    @Override
+    public IfStatement visitIfStatementStat(HTMLParser.IfStatementStatContext ctx) {
+        return (IfStatement) visit(ctx.ifStatement());
+    }
+
+    @Override
+    public ServiceDeclaration visitServiceDeclarationStat(HTMLParser.ServiceDeclarationStatContext ctx) {
+        return (ServiceDeclaration) visit(ctx.serviceDeclaration());
+    }
+
+    @Override
+    public ComponentDeclaration visitComponentDeclarationStat(HTMLParser.ComponentDeclarationStatContext ctx) {
+        return (ComponentDeclaration) visit(ctx.componentDeclaration());
+    }
+
+    @Override
+    public ComponentDeclaration visitComponentDeclarationLabel(HTMLParser.ComponentDeclarationLabelContext ctx) {
+        ComponentDeclaration componentDecl = new ComponentDeclaration();
+        List<ComponentBody> bodies = new ArrayList<>();
+        int decoratorLine = ctx.getStart().getLine();
+        symbolTable.addRow("decorator", "@Component", decoratorLine, null);
+        boolean hasSelector = false; // يتحقق إذا كان أي body يحتوي Selector
         for (HTMLParser.ComponentBodyContext bodyCtx : ctx.componentBody()) {
-
-            if (bodyCtx.SELECTOR() != null && bodyCtx.STRING_CONTENT() != null) {
+            ComponentBody body = null;
+            if (bodyCtx instanceof HTMLParser.SelectorLabelContext selectorCtx) {
+                body = visitSelectorLabel(selectorCtx);
                 hasSelector = true;
+            } else if (bodyCtx instanceof HTMLParser.TemplateLabelContext templateCtx) {
+                body = visitTemplateLabel(templateCtx);
+            } else if (bodyCtx instanceof HTMLParser.TemplateUrlLabelContext templateUrlCtx) {
+                body = visitTemplateUrlLabel(templateUrlCtx);
+            } else if (bodyCtx instanceof HTMLParser.StyleUrlsLabelContext styleUrlsCtx) {
+                body = visitStyleUrlsLabel(styleUrlsCtx);
+            } else if (bodyCtx instanceof HTMLParser.StylesLabelContext stylesCtx) {
+                body = visitStylesLabel(stylesCtx);
+            } else if (bodyCtx instanceof HTMLParser.ImportsLabelContext importsCtx) {
+                body = visitImportsLabel(importsCtx);
+            } else if (bodyCtx instanceof HTMLParser.StandaloneLabelContext standaloneCtx) {
+                body = visitStandaloneLabel(standaloneCtx);
             }
-
-            ComponentBody body = (ComponentBody) visit(bodyCtx);
-            bodyList.add(body);
+            if (body != null) {
+                bodies.add(body);
+            }
         }
-
-
         if (!hasSelector) {
-            System.err.printf("[Error] Component is missing selector at line %d%n", line);
+            System.err.printf("[Warning] Component is missing selector at line %d%n", decoratorLine);
         }
-
-        componentDeclaration.setComponentBodyArrayList(bodyList);
-        return componentDeclaration;
+        componentDecl.setComponentBodyArrayList(bodies);
+        return componentDecl;
     }
 
 
-    @Override
-    public Object visitComponentBody(HTMLParser.ComponentBodyContext ctx) {
-        ComponentBody body = new ComponentBody();
-        if (ctx.SELECTOR() != null && ctx.STRING_CONTENT() != null) {
-            String selector = ctx.STRING_CONTENT().getText();
-            selector = selector.substring(1, selector.length() - 1);
-            body.setSelector(selector);
-            int line = ctx.getStart().getLine();
-            symbolTable.addRow("component-property", "selector", line, selector);
-        }
-        if (ctx.STANDALONE() != null) {
-            boolean standaloneValue = ctx.TRUE() != null;
-            body.setStandalone(standaloneValue);
-        }
-        if (ctx.htmlProgram() != null) {
-            HtmlProgram html = (HtmlProgram) visit(ctx.htmlProgram());
-            body.setHtmlProgram(html);
-        }
-        if (ctx.arrayLiteral() != null) {
-            ArrayLiteral array = (ArrayLiteral) visit(ctx.arrayLiteral());
-            body.setArrayLiteral(array);
-        }
-        if (ctx.cssProgram() != null && !ctx.cssProgram().isEmpty()) {
-            CssProgram css = (CssProgram) visit(ctx.cssProgram(0));
-            body.setCssProgram(css);
-        }
+    private ComponentBody currentComponentBody;
 
-        return body;
+
+    @Override
+    public ComponentBody visitSelectorLabel(HTMLParser.SelectorLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        String selector = ctx.STRING_CONTENT().getText().replace("\"", "");
+        currentComponentBody.setSelector(selector);
+        int line = ctx.getStart().getLine();
+        int column = ctx.getStart().getCharPositionInLine();
+        symbolTable.addRow("component-property", "selector", line, selector);
+        symbolTable.addSelector(selector, line, column);
+        return currentComponentBody;
     }
 
+    // visit template
+    @Override
+    public ComponentBody visitTemplateLabel(HTMLParser.TemplateLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        HtmlProgram html = null;
+        if (ctx.htmlProgram() instanceof HTMLParser.HtmlProgramFullContext fullCtx) {
+            html = visitHtmlProgramFull(fullCtx);
+        } else if (ctx.htmlProgram() instanceof HTMLParser.HtmlProgramElementContext elemCtx) {
+            html = visitHtmlProgramElement(elemCtx);
+        }
+        currentComponentBody.setHtmlProgram(html);
+        return currentComponentBody;
+    }
+
+    // visit templateUrl
+    @Override
+    public ComponentBody visitTemplateUrlLabel(HTMLParser.TemplateUrlLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        currentComponentBody.setTemplateUrl(ctx.STRING_CONTENT().getText().replace("\"", ""));
+        return currentComponentBody;
+    }
+
+    // visit styleUrls
+    @Override
+    public ComponentBody visitStyleUrlsLabel(HTMLParser.StyleUrlsLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        ArrayLiteral array = null;
+        if (ctx.arrayLiteral() instanceof HTMLParser.ArrayLiteralValueLabelContext valueCtx) {
+            array = visitArrayLiteralValueLabel(valueCtx);
+        } else if (ctx.arrayLiteral() instanceof HTMLParser.ArrayLiteralStringLabelContext stringCtx) {
+            array = visitArrayLiteralStringLabel(stringCtx);
+        } else if (ctx.arrayLiteral() instanceof HTMLParser.ArrayLiteralComplexLabelContext complexCtx) {
+            array = visitArrayLiteralComplexLabel(complexCtx);
+        }
+        currentComponentBody.setStyleUrls(array);
+        return currentComponentBody;
+    }
+
+    // visit styles
+    @Override
+    public ComponentBody visitStylesLabel(HTMLParser.StylesLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        for (HTMLParser.CssProgramContext cssCtx : ctx.cssProgram()) {
+            CssProgram css = null;
+            if (cssCtx instanceof HTMLParser.CssProgramFullContext fullCtx) {
+                css = visitCssProgramFull(fullCtx);
+            } else if (cssCtx instanceof HTMLParser.CssProgramRulesOnlyContext rulesCtx) {
+                css = visitCssProgramRulesOnly(rulesCtx);
+            }
+            if (css != null) currentComponentBody.addStyle(css);
+        }
+        return currentComponentBody;
+    }
+
+    // visit imports
+    @Override
+    public ComponentBody visitImportsLabel(HTMLParser.ImportsLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        for (TerminalNode id : ctx.IDENTIFIER()) {
+            currentComponentBody.addImport(id.getText());
+        }
+        return currentComponentBody;
+    }
+
+    // visit standalone
+    @Override
+    public ComponentBody visitStandaloneLabel(HTMLParser.StandaloneLabelContext ctx) {
+        if (currentComponentBody == null) currentComponentBody = new ComponentBody();
+        boolean value = ctx.TRUE() != null;
+        if (ctx.FALSE() != null) value = false;
+        currentComponentBody.setStandalone(value);
+        return currentComponentBody;
+    }
 
     @Override
-    public Object visitServiceDeclaration(HTMLParser.ServiceDeclarationContext ctx) {
+    public ServiceDeclaration visitServiceDeclarationLabel(HTMLParser.ServiceDeclarationLabelContext ctx) {
         ServiceDeclaration service = new ServiceDeclaration();
-        String providedInText = ctx.STRING_CONTENT().getText();
-        if (providedInText.startsWith("\"") || providedInText.startsWith("'")) {
-            providedInText = providedInText.substring(1, providedInText.length() - 1);
+        if (ctx.STRING_CONTENT() != null) {
+            service.setProvidedIn(ctx.STRING_CONTENT().getText().replace("\"", ""));
         }
-        service.setProvidedIn(providedInText);
         return service;
     }
 
     @Override
-    public Object visitHtmlProgram(HTMLParser.HtmlProgramContext ctx) {
+    public HtmlProgram visitHtmlProgramFull(HTMLParser.HtmlProgramFullContext ctx) {
         HtmlProgram program = new HtmlProgram();
-        if (ctx.htmlElement() != null && ctx.htmlElement().size() == 1) {
-            HtmlElement element = (HtmlElement) visit(ctx.htmlElement(0));
-            program.setHtmlElement(element);
-        }
-        else if (!ctx.htmlElement().isEmpty()) {
-            HtmlElement element = (HtmlElement) visit(ctx.htmlElement(0));
-            program.setHtmlElement(element);
+        for (HTMLParser.HtmlElementContext elemCtx : ctx.htmlElement()) {
+            HtmlElement element = null;
+            if (elemCtx instanceof HTMLParser.HtmlElementSelfClosingContext selfClosingCtx) {
+                element = visitHtmlElementSelfClosing(selfClosingCtx);
+            } else if (elemCtx instanceof HTMLParser.HtmlElementWithChildrenContext childrenCtx) {
+                element = visitHtmlElementWithChildren(childrenCtx);
+            }
+            if (element != null) {
+                program.addHtmlElement(element);
+            }
         }
         return program;
     }
 
     @Override
-    public Object visitHtmlElement(HTMLParser.HtmlElementContext ctx) {
-        HtmlElement element = new HtmlElement();
-        String tagName = "";
-
-
-        if (ctx.SLASH() != null && ctx.CLOUSE_TAG() != null) {
-            tagName = ctx.HTML_ELEMENT(0).getText();
-            element.setTagName(tagName);
-
-            int line = ctx.getStart().getLine();
-            int column = ctx.getStart().getCharPositionInLine();
-            // أضف كـ self-closing فقط مرة واحدة
-            symbolTable.addTagRow(tagName, "self-closing", line, column, "closed");
-
-        } else if (ctx.HTML_ELEMENT() != null && ctx.HTML_ELEMENT().size() > 0) {
-            // هذه حالة التاغ المفتوح فقط أو المفتوح مع محتوى وأطفال
-            tagName = ctx.HTML_ELEMENT(0).getText();
-            element.setTagName(tagName);
-
-            int line = ctx.getStart().getLine();
-            int column = ctx.getStart().getCharPositionInLine();
-            symbolTable.addTagRow(tagName, "open", line, column, "pending");
+    public HtmlProgram visitHtmlProgramElement(HTMLParser.HtmlProgramElementContext ctx) {
+        HtmlProgram program = new HtmlProgram();
+        HtmlElement element = null;
+        if (ctx.htmlElement() instanceof HTMLParser.HtmlElementSelfClosingContext selfClosingCtx) {
+            element = visitHtmlElementSelfClosing(selfClosingCtx);
+        } else if (ctx.htmlElement() instanceof HTMLParser.HtmlElementWithChildrenContext childrenCtx) {
+            element = visitHtmlElementWithChildren(childrenCtx);
         }
+        if (element != null) {
+            program.addHtmlElement(element);
+        }
+        return program;
+    }
 
-
-
-
-        for (ParseTree child : ctx.children) {
-            if (child instanceof HTMLParser.AttributeContext) {
-                Attribute attr = (Attribute) visit(child);
-                element.getAttributes().add(attr);
-            } else if (child instanceof HTMLParser.NgDirectiveContext) {
-                NgDirective dir = (NgDirective) visit(child);
-                element.getNgDirectives().add(dir);
-            } else if (child instanceof HTMLParser.HtmlElementContext) {
-                HtmlElement nested = (HtmlElement) visit(child);
-                element.getChildren().add(nested);
-            } else if (child instanceof HTMLParser.HtmlContentContext) {
-                HtmlContent content = (HtmlContent) visit(child);
-                element.getChildren().add(content);
+    @Override
+    public HtmlElement visitHtmlElementSelfClosing(HTMLParser.HtmlElementSelfClosingContext ctx) {
+        HtmlElement element = new HtmlElement();
+        String tagName = ctx.HTML_ELEMENT().getText();
+        element.setTagName(tagName);
+        int line = ctx.getStart().getLine();
+        int column = ctx.getStart().getCharPositionInLine();
+        symbolTable.addTagRow(tagName, "self-closing", line, column, "closed");
+        // attributes
+        for (HTMLParser.AttributeContext attrCtx : ctx.attribute()) {
+            if (attrCtx instanceof HTMLParser.AttributeStringContext stringCtx) {
+                element.addAttribute(visitAttributeString(stringCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeQuotedContext quotedCtx) {
+                element.addAttribute(visitAttributeQuoted(quotedCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributePropertyBindingContext propCtx) {
+                element.addAttribute(visitAttributePropertyBinding(propCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeEventBindingContext eventCtx) {
+                element.addAttribute(visitAttributeEventBinding(eventCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeTwoWayBindingContext twoWayCtx) {
+                element.addAttribute(visitAttributeTwoWayBinding(twoWayCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeColonContext colonCtx) {
+                element.addAttribute(visitAttributeColon(colonCtx));
             }
         }
-        if (ctx.TAG_OPEN_SLASH() != null && ctx.HTML_ELEMENT().size() > 1) {
-            String closeTagName = ctx.HTML_ELEMENT(1).getText();
-            int closeLine = ctx.TAG_OPEN_SLASH().getSymbol().getLine();
-            int closeColumn = ctx.TAG_OPEN_SLASH().getSymbol().getCharPositionInLine();
-            symbolTable.addTagRow(closeTagName, "close", closeLine, closeColumn, "pending");
+        for (HTMLParser.NgDirectiveContext dirCtx : ctx.ngDirective()) {
+            if (dirCtx instanceof HTMLParser.NgForDirectiveLabelContext forCtx) {
+                element.addNgDirective(visitNgForDirectiveLabel(forCtx));
+            } else if (dirCtx instanceof HTMLParser.NgIfDirectiveLabelContext ifCtx) {
+                element.addNgDirective(visitNgIfDirectiveLabel(ifCtx));
+            }
         }
         return element;
     }
 
+    @Override
+    public HtmlElement visitHtmlElementWithChildren(HTMLParser.HtmlElementWithChildrenContext ctx) {
+        HtmlElement element = new HtmlElement();
+        String openTagName = ctx.HTML_ELEMENT(0).getText();
+        element.setTagName(openTagName);
+        int line = ctx.getStart().getLine();
+        int column = ctx.getStart().getCharPositionInLine();
+        symbolTable.addTagRow(openTagName, "open", line, column, "pending");
+        for (HTMLParser.AttributeContext attrCtx : ctx.attribute()) {
+            if (attrCtx instanceof HTMLParser.AttributeStringContext stringCtx) {
+                element.addAttribute(visitAttributeString(stringCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeQuotedContext quotedCtx) {
+                element.addAttribute(visitAttributeQuoted(quotedCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributePropertyBindingContext propCtx) {
+                element.addAttribute(visitAttributePropertyBinding(propCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeEventBindingContext eventCtx) {
+                element.addAttribute(visitAttributeEventBinding(eventCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeTwoWayBindingContext twoWayCtx) {
+                element.addAttribute(visitAttributeTwoWayBinding(twoWayCtx));
+            } else if (attrCtx instanceof HTMLParser.AttributeColonContext colonCtx) {
+                element.addAttribute(visitAttributeColon(colonCtx));
+            }
+        }
+        for (HTMLParser.NgDirectiveContext dirCtx : ctx.ngDirective()) {
+            if (dirCtx instanceof HTMLParser.NgForDirectiveLabelContext forCtx) {
+                element.addNgDirective(visitNgForDirectiveLabel(forCtx));
+            } else if (dirCtx instanceof HTMLParser.NgIfDirectiveLabelContext ifCtx) {
+                element.addNgDirective(visitNgIfDirectiveLabel(ifCtx));
+            }
+        }
+        for (ParseTree childCtx : ctx.children) {
+            if (childCtx instanceof HTMLParser.HtmlElementSelfClosingContext selfClosingCtx) {
+                element.addChild(visitHtmlElementSelfClosing(selfClosingCtx));
+            } else if (childCtx instanceof HTMLParser.HtmlElementWithChildrenContext childrenCtx) {
+                element.addChild(visitHtmlElementWithChildren(childrenCtx));
+            } else if (childCtx instanceof HTMLParser.HtmlContentInterpolationContext interpCtx) {
+                element.addChild(visitHtmlContentInterpolation(interpCtx));
+            } else if (childCtx instanceof HTMLParser.HtmlContentStringContext stringCtx) {
+                element.addChild(visitHtmlContentString(stringCtx));
+            } else if (childCtx instanceof HTMLParser.HtmlContentIdentifierContext idCtx) {
+                element.addChild(visitHtmlContentIdentifier(idCtx));
+            } else if (childCtx instanceof HTMLParser.HtmlContentIdentifierColonContext idColonCtx) {
+                element.addChild(visitHtmlContentIdentifierColon(idColonCtx));
+            }
+        }
+        String closeTagName = ctx.HTML_ELEMENT(1).getText();
+        int closeLine = ctx.TAG_OPEN_SLASH().getSymbol().getLine();
+        int closeColumn = ctx.TAG_OPEN_SLASH().getSymbol().getCharPositionInLine();
+        if (!closeTagName.equals(openTagName)) {
+            System.err.printf(
+                    "[Error] Mismatched tag: expected </%s> but found </%s> at line %d%n",
+                    openTagName,
+                    closeTagName,
+                    closeLine
+            );
+        }
+        symbolTable.addTagRow(closeTagName, "close", closeLine, closeColumn, "pending");
+        return element;
+    }
 
     @Override
-    public Object visitHtmlContent(HTMLParser.HtmlContentContext ctx) {
+    public HtmlContent visitHtmlContentInterpolation(HTMLParser.HtmlContentInterpolationContext ctx) {
         HtmlContent content = new HtmlContent();
-        if (ctx.INTERPOLATION() != null && !ctx.INTERPOLATION().isEmpty()) {
-            List<String> interpolations = new ArrayList<>();
-            for (TerminalNode interp : ctx.INTERPOLATION()) {
-                interpolations.add(interp.getText());
+        List<String> interpolations = new ArrayList<>();
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            ParseTree child = ctx.getChild(i);
+            if (child.getText() != null && !child.getText().isEmpty()) {
+                interpolations.add(child.getText());
             }
-            content.setInterpolations(interpolations);
-        } else if (ctx.STRING_CONTENT() != null) {
-            content.setTextContent(ctx.STRING_CONTENT().getText());
-        } else if (ctx.IDENTIFIER() != null && ctx.COLON() == null) {
-            content.setIdentifier(ctx.IDENTIFIER().getText());
-            content.setHasColonAfterIdentifier(false);
-        } else if (ctx.IDENTIFIER() != null && ctx.COLON() != null) {
-            content.setIdentifier(ctx.IDENTIFIER().getText());
-            content.setHasColonAfterIdentifier(true);
         }
+        content.setInterpolations(interpolations);
         return content;
     }
 
-
     @Override
-    public Object visitAttribute(HTMLParser.AttributeContext ctx) {
-        Attribute attribute = new Attribute();
-        if (ctx.getTokens(HTMLParser.IDENTIFIER).size() == 1 && ctx.STRING_CONTENT() != null && ctx.ASSIGN() != null) {
-            attribute.setName(ctx.IDENTIFIER().getText());
-            attribute.setValue(ctx.STRING_CONTENT().getText());
-            attribute.setType("normal");
-        } else if (ctx.CLASS() != null) {
-            attribute.setName("class");
-            attribute.setValue(ctx.STRING_CONTENT().getText());
-            attribute.setType("class");
-        } else if (ctx.getTokens(HTMLParser.IDENTIFIER).size() == 1 && ctx.getText().contains(":") && ctx.ASSIGN() == null) {
-            attribute.setName(ctx.IDENTIFIER().getText());
-            attribute.setType("colon");
-        } else if (ctx.LBRACKET() != null && ctx.RBRACKET() != null) {
-            attribute.setName(ctx.IDENTIFIER().getText());
-            attribute.setValue(ctx.STRING_CONTENT().getText());
-            attribute.setType("bracket");
-        } else if (ctx.LPAREN() != null && ctx.RPAREN() != null) {
-            attribute.setName(ctx.IDENTIFIER().getText());
-            attribute.setValue(ctx.STRING_CONTENT().getText());
-            attribute.setType("paren");if (ctx.STRING_CONTENT() != null) {
-                String rawValue = ctx.STRING_CONTENT().getText().replace("\"", "");
-                if (rawValue.contains("(")) {
-                    String functionName = rawValue.split("\\(")[0].trim();
-                    int line = ctx.getStart().getLine();
-                    symbolTable.addFunctionRow("function-call", functionName, line);
-                }}
-        } else if (ctx.QUOTE().size() == 2) {
-            attribute.setName(ctx.IDENTIFIER().getText());
-            attribute.setValue(ctx.getText().split("=")[1].trim());
-            attribute.setType("quoted");
-        } else {
-            attribute.setName("unknown");
-            attribute.setValue(ctx.getText());
-            attribute.setType("unhandled");
-        }
-        return attribute;
+    public HtmlContent visitHtmlContentString(HTMLParser.HtmlContentStringContext ctx) {
+        HtmlContent content = new HtmlContent();
+        content.setTextContent(ctx.getText().replace("\"", ""));
+        return content;
     }
 
     @Override
-    public Object visitCssProgram(HTMLParser.CssProgramContext ctx) {
-        CssProgram cssProgram = new CssProgram();
-        List<CssRule> rules = new ArrayList<>();
+    public HtmlContent visitHtmlContentIdentifier(HTMLParser.HtmlContentIdentifierContext ctx) {
+        HtmlContent content = new HtmlContent();
+        content.setIdentifier(ctx.IDENTIFIER().getText());
+        content.setHasColonAfterIdentifier(false);
+        return content;
+    }
+
+    @Override
+    public HtmlContent visitHtmlContentIdentifierColon(HTMLParser.HtmlContentIdentifierColonContext ctx) {
+        HtmlContent content = new HtmlContent();
+        content.setIdentifier(ctx.IDENTIFIER().getText());
+        content.setHasColonAfterIdentifier(true);
+        return content;
+    }
+
+    @Override
+    public Attribute visitAttributeString(HTMLParser.AttributeStringContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER() != null ? ctx.IDENTIFIER().getText() : ctx.CLASS().getText());
+        attr.setValue(ctx.STRING_CONTENT().getText().replace("\"", ""));
+        attr.setType("String");
+        return attr;
+    }
+
+    @Override
+    public Attribute visitAttributeQuoted(HTMLParser.AttributeQuotedContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER().getText());
+        attr.setValue(ctx.getText().substring(ctx.getText().indexOf("\"") + 1, ctx.getText().lastIndexOf("\"")));
+        attr.setType("Quoted");
+        return attr;
+    }
+
+    @Override
+    public Attribute visitAttributePropertyBinding(HTMLParser.AttributePropertyBindingContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER().getText());
+        attr.setValue(ctx.STRING_CONTENT().getText().replace("\"", ""));
+        attr.setType("PropertyBinding");
+        return attr;
+    }
+
+    @Override
+    public Attribute visitAttributeEventBinding(HTMLParser.AttributeEventBindingContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER().getText());
+        String rawValue = ctx.STRING_CONTENT().getText().replace("\"", "");
+        attr.setValue(rawValue);
+        attr.setType("EventBinding");
+        if (rawValue.contains("(")) {
+            String functionName = rawValue.split("\\(")[0].trim();
+            int line = ctx.getStart().getLine();
+            symbolTable.addFunctionRow("function-call", functionName, line);
+        }
+        return attr;
+    }
+
+
+    @Override
+    public Attribute visitAttributeTwoWayBinding(HTMLParser.AttributeTwoWayBindingContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER().getText());
+        attr.setValue(ctx.STRING_CONTENT().getText().replace("\"", ""));
+        attr.setType("TwoWayBinding");
+        return attr;
+    }
+
+    @Override
+    public Attribute visitAttributeColon(HTMLParser.AttributeColonContext ctx) {
+        Attribute attr = new Attribute();
+        attr.setName(ctx.IDENTIFIER().getText());
+        attr.setValue(null);
+        attr.setType("Colon");
+        return attr;
+    }
+
+    @Override
+    public CssProgram visitCssProgramFull(HTMLParser.CssProgramFullContext ctx) {
+        CssProgram program = new CssProgram();
         for (HTMLParser.CssRuleContext ruleCtx : ctx.cssRule()) {
-            CssRule rule = (CssRule) visit(ruleCtx);
-            rules.add(rule);
+            if (ruleCtx instanceof HTMLParser.CssRuleStandardContext standardCtx) {
+                program.getCssRules().add(visitCssRuleStandard(standardCtx));
+            } else if (ruleCtx instanceof HTMLParser.CssRulePseudoContext pseudoCtx) {
+                program.getCssRules().add(visitCssRulePseudo(pseudoCtx));
+            }
         }
-        cssProgram.setCssRuleArrayList(rules);
-        return cssProgram;
+        return program;
     }
 
     @Override
-    public Object visitCssRule(HTMLParser.CssRuleContext ctx) {
-        CssRule cssRule = new CssRule();
-        if (ctx.selector() != null) {
-            Selector selector = (Selector) visit(ctx.selector());
-            if (ctx.COLON() != null && ctx.IDENTIFIER() != null) {
-                selector.setValue(selector.getValue() + ":" + ctx.IDENTIFIER().getText());
+    public CssProgram visitCssProgramRulesOnly(HTMLParser.CssProgramRulesOnlyContext ctx) {
+        CssProgram program = new CssProgram();
+
+        for (HTMLParser.CssRuleContext ruleCtx : ctx.cssRule()) {
+            if (ruleCtx instanceof HTMLParser.CssRuleStandardContext standardCtx) {
+                program.getCssRules().add(visitCssRuleStandard(standardCtx));
+            } else if (ruleCtx instanceof HTMLParser.CssRulePseudoContext pseudoCtx) {
+                program.getCssRules().add(visitCssRulePseudo(pseudoCtx));
             }
-            cssRule.setSelector(selector);
+        }
+        return program;
+    }
+
+    @Override
+    public CssRule visitCssRuleStandard(HTMLParser.CssRuleStandardContext ctx) {
+        CssRule rule = new CssRule();
+        if (ctx.selector() != null) {
+            rule.setSelector(visitSelectorCssLabel((HTMLParser.SelectorCssLabelContext) ctx.selector()));
         }
         List<CssProperty> properties = new ArrayList<>();
-        if (ctx.cssProperty() != null && !ctx.cssProperty().isEmpty()) {
-            for (int i = 0; i < ctx.cssProperty().size(); i++) {
-                HTMLParser.CssPropertyContext propCtx = ctx.cssProperty(i);
-                CssProperty property = (CssProperty) visit(propCtx);
-                StringBuilder valueBuilder = new StringBuilder();
-                int startIndex = -1;
-                for (int j = 0; j < ctx.children.size(); j++) {
-                    if (ctx.children.get(j) == propCtx) {
-                        if (j + 2 < ctx.children.size()) {
-                            startIndex = j + 2;
-                            break;
-                        }
-                    }
-                }
-                if (startIndex != -1) {
-                    for (int j = startIndex; j < ctx.children.size(); j++) {
-                        String text = ctx.children.get(j).getText();
-                        if (text.equals(";") || text.equals("}")) {
-                            break;
-                        }
-                        valueBuilder.append(text).append(" ");
-                    }
-                    property.setValue(valueBuilder.toString().trim());
-                }
-                properties.add(property);
-            }
+        for (HTMLParser.CssPropertyContext propCtx : ctx.cssProperty()) {
+            properties.add(visitCssPropertyLabel((HTMLParser.CssPropertyLabelContext) propCtx));
         }
-        if (ctx.CSS_PROPERTY() != null && !ctx.CSS_PROPERTY().isEmpty()) {
-            for (int i = 0; i < ctx.CSS_PROPERTY().size(); i++) {
-                String name = ctx.CSS_PROPERTY(i).getText();
-                CssProperty property = new CssProperty();
-                property.setName(name);
-                StringBuilder valueBuilder = new StringBuilder();
-                boolean valueStarted = false;
-                for (int j = 0; j < ctx.children.size(); j++) {
-                    ParseTree child = ctx.children.get(j);
-                    if (child.getText().equals(name) && j + 2 < ctx.children.size()) {
-                        for (int k = j + 2; k < ctx.children.size(); k++) {
-                            String text = ctx.children.get(k).getText();
-                            if (text.equals(";") || text.equals("}")) break;
-                            valueBuilder.append(text).append(" ");
-                        }
-                        break;
-                    }
-                }
-                property.setValue(valueBuilder.toString().trim());
-                properties.add(property);
-            }
-        }
-        if (ctx.callFunctios() != null && !ctx.callFunctios().isEmpty()) {
-            for (var cfCtx : ctx.callFunctios()) {
-                CallFunctios cf = (CallFunctios) visit(cfCtx);
-                cssRule.setCallFunctios(cf);
-            }
-        }
-        cssRule.setCssProperty(properties);
-        return cssRule;
+        rule.setCssProperties(properties);
+
+        return rule;
     }
 
     @Override
-    public Object visitCssProperty(HTMLParser.CssPropertyContext ctx) {
-        CssProperty cssProperty = new CssProperty();
-        if (ctx.CSS_PROPERTY() != null) {
-            cssProperty.setName(ctx.CSS_PROPERTY().getText());
+    public CssRule visitCssRulePseudo(HTMLParser.CssRulePseudoContext ctx) {
+        CssRule rule = new CssRule();
+        if (ctx.selector() != null) {
+            rule.setSelector(visitSelectorCssLabel((HTMLParser.SelectorCssLabelContext) ctx.selector()));
         }
-        return cssProperty;
+        List<CssProperty> properties = new ArrayList<>();
+        for (HTMLParser.CssPropertyContext propCtx : ctx.cssProperty()) {
+            properties.add(visitCssPropertyLabel((HTMLParser.CssPropertyLabelContext) propCtx));
+        }
+        rule.setCssProperties(properties);
+        return rule;
     }
 
+    @Override
+    public CssProperty visitCssPropertyLabel(HTMLParser.CssPropertyLabelContext ctx) {
+        CssProperty property = new CssProperty();
+        if (!ctx.CSS_PROPERTY().isEmpty()) {
+            property.setName(ctx.CSS_PROPERTY(0).getText());
+        }
+        StringBuilder valueBuilder = new StringBuilder();
+        if (!ctx.VALUE().isEmpty()) {
+            for (TerminalNode val : ctx.VALUE()) {
+                if (!valueBuilder.isEmpty()) valueBuilder.append(" ");
+                valueBuilder.append(val.getText());
+            }
+        }
+        if (!ctx.CSS_PROPERTY().isEmpty()) {
+            for (int i = 1; i < ctx.CSS_PROPERTY().size(); i++) {
+                if (!valueBuilder.isEmpty()) valueBuilder.append(" ");
+                valueBuilder.append(ctx.CSS_PROPERTY(i).getText());
+            }
+        }
+        if (ctx.callFunctios() != null) {
+            if (ctx.callFunctios() instanceof HTMLParser.CallFunctionLabelContext) {
+                if (!valueBuilder.isEmpty()) valueBuilder.append(" ");
+                valueBuilder.append(visitCallFunctionLabel((HTMLParser.CallFunctionLabelContext) ctx.callFunctios()).toString());
+            } else if (ctx.callFunctios() instanceof HTMLParser.CallFunctionBacktickContext) {
+                if (!valueBuilder.isEmpty()) valueBuilder.append(" ");
+                valueBuilder.append(visitCallFunctionBacktick((HTMLParser.CallFunctionBacktickContext) ctx.callFunctios()).toString());
+            }
+        }
+
+        property.setValue(!valueBuilder.isEmpty() ? valueBuilder.toString() : null);
+        return property;
+    }
 
     @Override
-    public Object visitSelector(HTMLParser.SelectorContext ctx) {
+    public Selector visitSelectorCssLabel(HTMLParser.SelectorCssLabelContext ctx) {
         Selector selector = new Selector();
-        if (ctx.DOT() != null) {
-            selector.setType("class");
-            if (ctx.IDENTIFIER() != null) {
-                selector.setValue("." + ctx.IDENTIFIER().getText());
-            } else if (ctx.HTML_ELEMENT() != null) {
-                selector.setValue("." + ctx.HTML_ELEMENT().getText());
-            } else if (ctx.LOG() != null) {
-                selector.setValue("." + ctx.LOG().getText());
-            } else if (ctx.AS() != null) {
-                selector.setValue("." + ctx.AS().getText());
+        for (HTMLParser.SimpleSelectorContext simpleCtx : ctx.simpleSelector()) {
+            SimpleSelector ss = null;
+            if (simpleCtx instanceof HTMLParser.SimpleSelectorClassContext) {
+                ss = visitSimpleSelectorClass((HTMLParser.SimpleSelectorClassContext) simpleCtx);
+            } else if (simpleCtx instanceof HTMLParser.SimpleSelectorIdContext) {
+                ss = visitSimpleSelectorId((HTMLParser.SimpleSelectorIdContext) simpleCtx);
+            } else if (simpleCtx instanceof HTMLParser.SimpleSelectorIdentifierContext) {
+                ss = visitSimpleSelectorIdentifier((HTMLParser.SimpleSelectorIdentifierContext) simpleCtx);
+            } else if (simpleCtx instanceof HTMLParser.SimpleSelectorElementContext) {
+                ss = visitSimpleSelectorElement((HTMLParser.SimpleSelectorElementContext) simpleCtx);
+            } else if (simpleCtx instanceof HTMLParser.SimpleSelectorLogContext) {
+                ss = visitSimpleSelectorLog((HTMLParser.SimpleSelectorLogContext) simpleCtx);
+            } else if (simpleCtx instanceof HTMLParser.SimpleSelectorAsContext) {
+                ss = visitSimpleSelectorAs((HTMLParser.SimpleSelectorAsContext) simpleCtx);
             }
-        } else if (ctx.HASH() != null && ctx.IDENTIFIER() != null) {
-            selector.setType("id");
-            selector.setValue("#" + ctx.IDENTIFIER().getText());
-        } else if (ctx.IDENTIFIER() != null) {
-            selector.setType("tag");
-            selector.setValue(ctx.IDENTIFIER().getText());
+            if (ss != null) {
+                selector.addSimpleSelector(ss);
+            }
         }
         return selector;
     }
 
     @Override
-    public Object visitImportModelDeclaration(HTMLParser.ImportModelDeclarationContext ctx) {
-        ImportModelDeclaration importModel = new ImportModelDeclaration();
-        for (ParseTree child : ctx.children) {
-            if (child instanceof TerminalNode tn) {
-                String text = tn.getText();
-            }
-        }
+    public SimpleSelector visitSimpleSelectorClass(HTMLParser.SimpleSelectorClassContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("class");
         if (ctx.IDENTIFIER() != null) {
-            importModel.addImport(ctx.IDENTIFIER().getText());
+            ss.setValue(ctx.IDENTIFIER().getText());
+        } else if (ctx.HTML_ELEMENT() != null) {
+            ss.setValue(ctx.HTML_ELEMENT().getText());
+        } else if (ctx.LOG() != null) {
+            ss.setValue(ctx.LOG().getText());
+        } else if (ctx.AS() != null) {
+            ss.setValue(ctx.AS().getText());
         }
-        if (ctx.COMPONENT() != null) {
-            importModel.addImport(ctx.COMPONENT().getText());
-        }
-        if (ctx.INJECTABLE() != null) {
-            importModel.addImport(ctx.INJECTABLE().getText());
-        }
+        return ss;
+    }
 
+    @Override
+    public SimpleSelector visitSimpleSelectorId(HTMLParser.SimpleSelectorIdContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("id");
+        if (ctx.IDENTIFIER() != null) {
+            ss.setValue(ctx.IDENTIFIER().getText());
+        }
+        return ss;
+    }
+
+    @Override
+    public SimpleSelector visitSimpleSelectorIdentifier(HTMLParser.SimpleSelectorIdentifierContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("identifier");
+        if (ctx.IDENTIFIER() != null) {
+            ss.setValue(ctx.IDENTIFIER().getText());
+        }
+        return ss;
+    }
+
+    @Override
+    public SimpleSelector visitSimpleSelectorElement(HTMLParser.SimpleSelectorElementContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("element");
+        if (ctx.HTML_ELEMENT() != null) {
+            ss.setValue(ctx.HTML_ELEMENT().getText());
+        }
+        return ss;
+    }
+
+    @Override
+    public SimpleSelector visitSimpleSelectorLog(HTMLParser.SimpleSelectorLogContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("log");
+        if (ctx.LOG() != null) {
+            ss.setValue(ctx.LOG().getText());
+        }
+        return ss;
+    }
+
+    @Override
+    public SimpleSelector visitSimpleSelectorAs(HTMLParser.SimpleSelectorAsContext ctx) {
+        SimpleSelector ss = new SimpleSelector();
+        ss.setType("as");
+        if (ctx.AS() != null) {
+            ss.setValue(ctx.AS().getText());
+        }
+        return ss;
+    }
+
+    @Override
+    public ImportModelDeclaration visitImportModelLabel(HTMLParser.ImportModelLabelContext ctx) {
+        ImportModelDeclaration importDecl = new ImportModelDeclaration();
+        List<String> importedNames = new ArrayList<>();
+        for (TerminalNode node : ctx.IDENTIFIER()) {
+            importDecl.addImport(node.getText());
+            importedNames.add(node.getText());
+        }
+        for (TerminalNode node : ctx.COMPONENT()) {
+            importDecl.addImport(node.getText());
+            importedNames.add(node.getText());
+        }
+        for (TerminalNode node : ctx.INJECTABLE()) {
+            importDecl.addImport(node.getText());
+            importedNames.add(node.getText());
+        }
         if (ctx.STRING_CONTENT() != null) {
-            importModel.setFrom(ctx.STRING_CONTENT().getText());
+            importDecl.setFrom(ctx.STRING_CONTENT().getText());
         }
-        String importedName = ctx.IDENTIFIER() != null ? ctx.IDENTIFIER().getText() : "";
-        String fullImport = ctx.getText();
         int line = ctx.getStart().getLine();
-
-        boolean hasCurly = fullImport.contains("{");
-        symbolTable.addImportRow("import", fullImport, line, importedName, true, false);
-        symbolTable.addImportRow("import", "Component", line, "Component", true, false);
-
-        return importModel;
+        boolean hasCurly = ctx.getText().contains("{");
+        for (String name : importedNames) {
+            symbolTable.addImportRow("import", name, line, name, true, hasCurly);
+        }
+        return importDecl;
     }
 
     @Override
-    public Object visitExportModelDeclaration(HTMLParser.ExportModelDeclarationContext ctx) {
-        ExportModelDeclaration exportModel = new ExportModelDeclaration();
-        if (ctx.classDeclaration() != null) {
-            ClassDeclaration classDecl = (ClassDeclaration) visit(ctx.classDeclaration());
-            exportModel.setClassDeclaration(classDecl);
-            exportModel.setExportedType("class");
-            if (classDecl.getClassName() != null) {
-                exportModel.setExportedName(classDecl.getClassName());
-            }
-            return exportModel;
-        }
-        if (ctx.CLASS() != null) {
-            exportModel.setExportedType("class");
-        } else if (ctx.FUNCTION() != null) {
-            exportModel.setExportedType("function");
-        } else if (ctx.CONST() != null) {
-            exportModel.setExportedType("const");
-        } else if (ctx.INTERFACE() != null) {
-            exportModel.setExportedType("interface");
-        } else if (ctx.ENUM() != null) {
-            exportModel.setExportedType("enum");
-        }
-
-        if (ctx.IDENTIFIER() != null) {
-            exportModel.setExportedName(ctx.IDENTIFIER().getText());
-        }
-
-        if (ctx.expression() != null) {
-            Expression expr = (Expression) visit(ctx.expression());
-            exportModel.setExpression(expr);
-        }
-
-        return exportModel;
-    }
-
-    @Override
-    public Object visitVariableDeclaration(HTMLParser.VariableDeclarationContext ctx) {
-        VariableDeclaration varDecl = new VariableDeclaration();
-        if (ctx.decorator() != null) {
-            Decorator decorator = (Decorator) visit(ctx.decorator());
-            varDecl.setDecorator(decorator);
-            return varDecl;
-        }
+    public ExportModelDeclaration visitExportModelSimpleLabel(HTMLParser.ExportModelSimpleLabelContext ctx) {
+        ExportModelDeclaration exportDecl = new ExportModelDeclaration();
+        if (ctx.CLASS() != null) exportDecl.setExportedType("CLASS");
+        else if (ctx.FUNCTION() != null) exportDecl.setExportedType("FUNCTION");
+        else if (ctx.CONST() != null) exportDecl.setExportedType("CONST");
+        else if (ctx.INTERFACE() != null) exportDecl.setExportedType("INTERFACE");
+        else if (ctx.ENUM() != null) exportDecl.setExportedType("ENUM");
         if (ctx.IDENTIFIER() != null && !ctx.IDENTIFIER().isEmpty()) {
-            varDecl.setName(ctx.IDENTIFIER(0).getText());
+            exportDecl.setExportedName(ctx.IDENTIFIER(0).getText());
+        }
+        if (ctx.COLON() != null && ctx.IDENTIFIER().size() > 1) {
+            exportDecl.setExportedIdentifierType(ctx.IDENTIFIER(1).getText());
+        }
+        if (ctx.ASSIGN() != null && ctx.expression() != null) {
+            HTMLParser.ExpressionContext exprCtx = ctx.expression();
+            if (exprCtx instanceof HTMLParser.ExpressionIdentifierContext) {
+                exportDecl.setExpression(visitExpressionIdentifier((HTMLParser.ExpressionIdentifierContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionValueContext) {
+                exportDecl.setExpression(visitExpressionValue((HTMLParser.ExpressionValueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionStringContext) {
+                exportDecl.setExpression(visitExpressionString((HTMLParser.ExpressionStringContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTrueContext) {
+                exportDecl.setExpression(visitExpressionTrue((HTMLParser.ExpressionTrueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionFalseContext) {
+                exportDecl.setExpression(visitExpressionFalse((HTMLParser.ExpressionFalseContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionNullContext) {
+                exportDecl.setExpression(visitExpressionNull((HTMLParser.ExpressionNullContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionCallFunctionContext) {
+                exportDecl.setExpression(visitExpressionCallFunction((HTMLParser.ExpressionCallFunctionContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionVariableDeclarationContext) {
+                exportDecl.setExpression(visitExpressionVariableDeclaration((HTMLParser.ExpressionVariableDeclarationContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionArrayLiteralContext) {
+                exportDecl.setExpression(visitExpressionArrayLiteral((HTMLParser.ExpressionArrayLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTupleLiteralContext) {
+                exportDecl.setExpression(visitExpressionTupleLiteral((HTMLParser.ExpressionTupleLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionEnumValueContext) {
+                exportDecl.setExpression(visitExpressionEnumValue((HTMLParser.ExpressionEnumValueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTypeAssertionContext) {
+                exportDecl.setExpression(visitExpressionTypeAssertion((HTMLParser.ExpressionTypeAssertionContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionThisContext) {
+                exportDecl.setExpression(visitExpressionThis((HTMLParser.ExpressionThisContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionObjectLiteralContext) {
+                exportDecl.setExpression(visitExpressionObjectLiteral((HTMLParser.ExpressionObjectLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionDotIdentifierContext) {
+                exportDecl.setExpression(visitExpressionDotIdentifier((HTMLParser.ExpressionDotIdentifierContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionBracketContext) {
+                exportDecl.setExpression(visitExpressionBracket((HTMLParser.ExpressionBracketContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionOrContext) {
+                exportDecl.setExpression(visitExpressionOr((HTMLParser.ExpressionOrContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionConstructorContext) {
+                exportDecl.setExpression(visitExpressionConstructor((HTMLParser.ExpressionConstructorContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionConsoleContext) {
+                exportDecl.setExpression(visitExpressionConsole((HTMLParser.ExpressionConsoleContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionNotContext) {
+                exportDecl.setExpression(visitExpressionNot((HTMLParser.ExpressionNotContext) exprCtx));
+            }
+        }
+        return exportDecl;
+    }
 
+    @Override
+    public ExportModelDeclaration visitExportModelClassLabel(HTMLParser.ExportModelClassLabelContext ctx) {
+        ExportModelDeclaration exportDecl = new ExportModelDeclaration();
+        if (ctx.classDeclaration() != null) {
+            HTMLParser.ClassDeclarationLabelContext classCtx =
+                    (HTMLParser.ClassDeclarationLabelContext) ctx.classDeclaration();
+            exportDecl.setClassDeclaration(visitClassDeclarationLabel(classCtx));
         }
-        if (ctx.LET() != null) varDecl.setModifier("let");
-        else if (ctx.CONST() != null) varDecl.setModifier("const");
-        else if (ctx.PUBLIC() != null) varDecl.setModifier("public");
-        else if (ctx.PRIVATE() != null) varDecl.setModifier("private");
-        else if (ctx.PROTECTED() != null) varDecl.setModifier("protected");
-        if (ctx.SDOLAR() != null && ctx.THIS() != null) {
-            varDecl.setThisReference(true);
-        }
+        return exportDecl;
+    }
+
+    @Override
+    public VariableDeclaration visitVariableDeclarationBasic(HTMLParser.VariableDeclarationBasicContext ctx) {
+        VariableDeclaration varDecl = new VariableDeclaration();
+        if (ctx.LET() != null) varDecl.setModifier("LET");
+        else if (ctx.CONST() != null) varDecl.setModifier("CONST");
+        else if (ctx.PUBLIC() != null) varDecl.setModifier("PUBLIC");
+        else if (ctx.PRIVATE() != null) varDecl.setModifier("PRIVATE");
+        else if (ctx.PROTECTED() != null) varDecl.setModifier("PROTECTED");
+        if (ctx.IDENTIFIER() != null) varDecl.setName(ctx.IDENTIFIER().getText());
         if (ctx.type() != null) {
-            Type type = (Type) visit(ctx.type());
-            varDecl.setType(type);
+            HTMLParser.TypeContext typeCtx = ctx.type();
+            if (typeCtx instanceof HTMLParser.NumberTypeLabelContext) {
+                varDecl.setType(visitNumberTypeLabel((HTMLParser.NumberTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.NumberArrayTypeLabelContext) {
+                varDecl.setType(visitNumberArrayTypeLabel((HTMLParser.NumberArrayTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.StringTypeLabelContext) {
+                varDecl.setType(visitStringTypeLabel((HTMLParser.StringTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.BooleanTypeLabelContext) {
+                varDecl.setType(visitBooleanTypeLabel((HTMLParser.BooleanTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.ArrayGenericTypeLabelContext) {
+                varDecl.setType(visitArrayGenericTypeLabel((HTMLParser.ArrayGenericTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.TupleTypeLabelContext) {
+                varDecl.setType(visitTupleTypeLabel((HTMLParser.TupleTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.EnumTypeLabelContext) {
+                varDecl.setType(visitEnumTypeLabel((HTMLParser.EnumTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.AnyTypeLabelContext) {
+                varDecl.setType(visitAnyTypeLabel((HTMLParser.AnyTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.VoidTypeLabelContext) {
+                varDecl.setType(visitVoidTypeLabel((HTMLParser.VoidTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.IdentifierTypeLabelContext) {
+                varDecl.setType(visitIdentifierTypeLabel((HTMLParser.IdentifierTypeLabelContext) typeCtx));
+            }
         }
-        if (ctx.arrayLiteral() != null) {
-            ArrayLiteral array = (ArrayLiteral) visit(ctx.arrayLiteral());
-            varDecl.setArrayLiteral(array);
-        }
-        if (ctx.tupleLiteral() != null) {
-            TupleLiteral tuple = (TupleLiteral) visit(ctx.tupleLiteral());
-            varDecl.setTupleLiteral(tuple);
-        }
-        if (ctx.enumValue() != null) {
-            EnumValue enumVal = (EnumValue) visit(ctx.enumValue());
-            varDecl.setEnumValue(enumVal);
-        }
-        if (ctx.typeAssertion() != null) {
-            TypeAssertion typeAssertion = (TypeAssertion) visit(ctx.typeAssertion());
-            varDecl.setTypeAssertion(typeAssertion);
-        }
-        if (ctx.VALUE() != null) {
-            varDecl.setValue(ctx.VALUE().getText());
-        } else if (ctx.STRING_CONTENT() != null) {
-            varDecl.setValue(ctx.STRING_CONTENT().getText());
-        } else if (ctx.TRUE() != null) {
-            varDecl.setValue("true");
-        } else if (ctx.FALSE() != null) {
-            varDecl.setValue("false");
+        if (ctx.expression() != null) {
+            HTMLParser.ExpressionContext exprCtx = ctx.expression();
+            if (exprCtx instanceof HTMLParser.ExpressionIdentifierContext) {
+                varDecl.setExpression(visitExpressionIdentifier((HTMLParser.ExpressionIdentifierContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionValueContext) {
+                varDecl.setExpression(visitExpressionValue((HTMLParser.ExpressionValueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionStringContext) {
+                varDecl.setExpression(visitExpressionString((HTMLParser.ExpressionStringContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTrueContext) {
+                varDecl.setExpression(visitExpressionTrue((HTMLParser.ExpressionTrueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionFalseContext) {
+                varDecl.setExpression(visitExpressionFalse((HTMLParser.ExpressionFalseContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionNullContext) {
+                varDecl.setExpression(visitExpressionNull((HTMLParser.ExpressionNullContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionCallFunctionContext) {
+                varDecl.setExpression(visitExpressionCallFunction((HTMLParser.ExpressionCallFunctionContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionVariableDeclarationContext) {
+                varDecl.setExpression(visitExpressionVariableDeclaration((HTMLParser.ExpressionVariableDeclarationContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionArrayLiteralContext) {
+                varDecl.setExpression(visitExpressionArrayLiteral((HTMLParser.ExpressionArrayLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTupleLiteralContext) {
+                varDecl.setExpression(visitExpressionTupleLiteral((HTMLParser.ExpressionTupleLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionEnumValueContext) {
+                varDecl.setExpression(visitExpressionEnumValue((HTMLParser.ExpressionEnumValueContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionTypeAssertionContext) {
+                varDecl.setExpression(visitExpressionTypeAssertion((HTMLParser.ExpressionTypeAssertionContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionThisContext) {
+                varDecl.setExpression(visitExpressionThis((HTMLParser.ExpressionThisContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionObjectLiteralContext) {
+                varDecl.setExpression(visitExpressionObjectLiteral((HTMLParser.ExpressionObjectLiteralContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionDotIdentifierContext) {
+                varDecl.setExpression(visitExpressionDotIdentifier((HTMLParser.ExpressionDotIdentifierContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionBracketContext) {
+                varDecl.setExpression(visitExpressionBracket((HTMLParser.ExpressionBracketContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionOrContext) {
+                varDecl.setExpression(visitExpressionOr((HTMLParser.ExpressionOrContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionConstructorContext) {
+                varDecl.setExpression(visitExpressionConstructor((HTMLParser.ExpressionConstructorContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionConsoleContext) {
+                varDecl.setExpression(visitExpressionConsole((HTMLParser.ExpressionConsoleContext) exprCtx));
+            } else if (exprCtx instanceof HTMLParser.ExpressionNotContext) {
+                varDecl.setExpression(visitExpressionNot((HTMLParser.ExpressionNotContext) exprCtx));
+            }
         }
 
 
@@ -590,11 +900,52 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
     }
 
     @Override
-    public Object visitDecorator(HTMLParser.DecoratorContext ctx) {
+    public VariableDeclaration visitVariableDeclarationArray(HTMLParser.VariableDeclarationArrayContext ctx) {
+        VariableDeclaration varDecl = new VariableDeclaration();
+        if (ctx.IDENTIFIER() != null) {
+            varDecl.setName(ctx.IDENTIFIER().getText());
+        }
+        if (ctx.arrayLiteral() != null) {
+            HTMLParser.ArrayLiteralContext arrCtx = ctx.arrayLiteral();
+            if (arrCtx instanceof HTMLParser.ArrayLiteralValueLabelContext) {
+                varDecl.setArrayLiteral(visitArrayLiteralValueLabel((HTMLParser.ArrayLiteralValueLabelContext) arrCtx));
+            } else if (arrCtx instanceof HTMLParser.ArrayLiteralStringLabelContext) {
+                varDecl.setArrayLiteral(visitArrayLiteralStringLabel((HTMLParser.ArrayLiteralStringLabelContext) arrCtx));
+            } else if (arrCtx instanceof HTMLParser.ArrayLiteralComplexLabelContext) {
+                varDecl.setArrayLiteral(visitArrayLiteralComplexLabel((HTMLParser.ArrayLiteralComplexLabelContext) arrCtx));
+            }
+        }
+        return varDecl;
+    }
+
+    @Override
+    public VariableDeclaration visitVariableDeclarationSDoLar(HTMLParser.VariableDeclarationSDoLarContext ctx) {
+        VariableDeclaration varDecl = new VariableDeclaration();
+        if (ctx.IDENTIFIER(0) != null) {
+            varDecl.setName(ctx.IDENTIFIER(0).getText());
+        }
+        varDecl.setThisReference(true);
+        if (ctx.IDENTIFIER(1) != null) {
+            varDecl.setThisTargetName(ctx.IDENTIFIER(1).getText());
+        }
+        return varDecl;
+    }
+
+    @Override
+    public VariableDeclaration visitVariableDeclarationDecorator(HTMLParser.VariableDeclarationDecoratorContext ctx) {
+        VariableDeclaration varDecl = new VariableDeclaration();
+        if (ctx.decorator() != null) {
+            HTMLParser.DecoratorFullContext decCtx = (HTMLParser.DecoratorFullContext) ctx.decorator();
+            varDecl.setDecorator(visitDecoratorFull(decCtx));
+        }
+        return varDecl;
+    }
+
+    @Override
+    public Decorator visitDecoratorFull(HTMLParser.DecoratorFullContext ctx) {
         Decorator decorator = new Decorator();
         if (ctx.IDENTIFIER(0) != null) {
             decorator.setDecoratorName(ctx.IDENTIFIER(0).getText());
-
         }
         if (ctx.IDENTIFIER(1) != null) {
             decorator.setTargetName(ctx.IDENTIFIER(1).getText());
@@ -603,54 +954,92 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
             decorator.setClassName(ctx.IDENTIFIER(2).getText());
         }
         if (ctx.type() != null) {
-            Type type = (Type) visit(ctx.type());
-            decorator.setType(type);
+            HTMLParser.TypeContext typeCtx = ctx.type();
+            if (typeCtx instanceof HTMLParser.NumberTypeLabelContext) {
+                decorator.setType(visitNumberTypeLabel((HTMLParser.NumberTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.NumberArrayTypeLabelContext) {
+                decorator.setType(visitNumberArrayTypeLabel((HTMLParser.NumberArrayTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.StringTypeLabelContext) {
+                decorator.setType(visitStringTypeLabel((HTMLParser.StringTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.BooleanTypeLabelContext) {
+                decorator.setType(visitBooleanTypeLabel((HTMLParser.BooleanTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.ArrayGenericTypeLabelContext) {
+                decorator.setType(visitArrayGenericTypeLabel((HTMLParser.ArrayGenericTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.TupleTypeLabelContext) {
+                decorator.setType(visitTupleTypeLabel((HTMLParser.TupleTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.EnumTypeLabelContext) {
+                decorator.setType(visitEnumTypeLabel((HTMLParser.EnumTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.AnyTypeLabelContext) {
+                decorator.setType(visitAnyTypeLabel((HTMLParser.AnyTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.VoidTypeLabelContext) {
+                decorator.setType(visitVoidTypeLabel((HTMLParser.VoidTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.IdentifierTypeLabelContext) {
+                decorator.setType(visitIdentifierTypeLabel((HTMLParser.IdentifierTypeLabelContext) typeCtx));
+            }
         }
-        if (ctx.IDENTIFIER(0) != null && ctx.IDENTIFIER(0).getText().equals("Component")) {
-
-
-
-        }
-
-
-
-
         return decorator;
     }
 
     @Override
-    public Object visitTypeAssertion(HTMLParser.TypeAssertionContext ctx) {
+    public TypeAssertion visitTypeAssertionLabel(HTMLParser.TypeAssertionLabelContext ctx) {
         TypeAssertion typeAssertion = new TypeAssertion();
-        HTMLParser.TypeContext typeCtx = null;
-        if (ctx.type() != null) {
-            typeCtx = ctx.type();
-        } else if (ctx.OPEN_TAG() != null && ctx.CLOUSE_TAG() != null && ctx.getChildCount() >= 5) {
-            for (ParseTree child : ctx.children) {
-                if (child instanceof HTMLParser.TypeContext) {
-                    typeCtx = (HTMLParser.TypeContext) child;
-                    break;
-                }
+        if (ctx.AS() != null) {
+            typeAssertion.setAsSyntax(true);
+            if (ctx.IDENTIFIER(0) != null) {
+                typeAssertion.setIdentifier(ctx.IDENTIFIER(0).getText());
+            }
+        } else {
+            typeAssertion.setAsSyntax(false);
+            if (ctx.IDENTIFIER(0) != null) {
+                typeAssertion.setIdentifier(ctx.IDENTIFIER(0).getText());
             }
         }
-        if (typeCtx != null) {
-            Type type = (Type) visit(typeCtx);
-            typeAssertion.setType(type);
+        if (ctx.type() != null) {
+            HTMLParser.TypeContext typeCtx = ctx.type();
+            if (typeCtx instanceof HTMLParser.NumberTypeLabelContext) {
+                typeAssertion.setType(visitNumberTypeLabel((HTMLParser.NumberTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.NumberArrayTypeLabelContext) {
+                typeAssertion.setType(visitNumberArrayTypeLabel((HTMLParser.NumberArrayTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.StringTypeLabelContext) {
+                typeAssertion.setType(visitStringTypeLabel((HTMLParser.StringTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.BooleanTypeLabelContext) {
+                typeAssertion.setType(visitBooleanTypeLabel((HTMLParser.BooleanTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.ArrayGenericTypeLabelContext) {
+                typeAssertion.setType(visitArrayGenericTypeLabel((HTMLParser.ArrayGenericTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.TupleTypeLabelContext) {
+                typeAssertion.setType(visitTupleTypeLabel((HTMLParser.TupleTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.EnumTypeLabelContext) {
+                typeAssertion.setType(visitEnumTypeLabel((HTMLParser.EnumTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.AnyTypeLabelContext) {
+                typeAssertion.setType(visitAnyTypeLabel((HTMLParser.AnyTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.VoidTypeLabelContext) {
+                typeAssertion.setType(visitVoidTypeLabel((HTMLParser.VoidTypeLabelContext) typeCtx));
+            } else if (typeCtx instanceof HTMLParser.IdentifierTypeLabelContext) {
+                typeAssertion.setType(visitIdentifierTypeLabel((HTMLParser.IdentifierTypeLabelContext) typeCtx));
+            }
         }
+        if (!ctx.IDENTIFIER().isEmpty()) {
+            typeAssertion.setMember(ctx.IDENTIFIER(ctx.IDENTIFIER().size() - 1).getText());
+        }
+
         return typeAssertion;
     }
 
     @Override
-    public Object visitEnumDeclaration(HTMLParser.EnumDeclarationContext ctx) {
+    public EnumDeclaration visitEnumDeclarationLabel(HTMLParser.EnumDeclarationLabelContext ctx) {
         EnumDeclaration enumDecl = new EnumDeclaration();
+        if (ctx.IDENTIFIER() != null) {
+            enumDecl.setName(ctx.IDENTIFIER().getText());
+        }
         if (ctx.enumeratorList() != null) {
-            EnumeratorList list = (EnumeratorList) visit(ctx.enumeratorList());
-            enumDecl.setEnumeratorList(list);
+            HTMLParser.EnumeratorListLabelContext listCtx = (HTMLParser.EnumeratorListLabelContext) ctx.enumeratorList();
+            enumDecl.setEnumeratorList(visitEnumeratorListLabel(listCtx));
         }
         return enumDecl;
     }
 
     @Override
-    public Object visitEnumeratorList(HTMLParser.EnumeratorListContext ctx) {
+    public EnumeratorList visitEnumeratorListLabel(HTMLParser.EnumeratorListLabelContext ctx) {
         EnumeratorList list = new EnumeratorList();
         for (TerminalNode id : ctx.IDENTIFIER()) {
             list.addEnumerator(id.getText());
@@ -659,49 +1048,116 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
     }
 
     @Override
-    public Object visitEnumValue(HTMLParser.EnumValueContext ctx) {
+    public EnumValue visitEnumValueLabel(HTMLParser.EnumValueLabelContext ctx) {
         EnumValue enumValue = new EnumValue();
-        enumValue.setEnumName(ctx.IDENTIFIER(0).getText());
-        enumValue.setValueName(ctx.IDENTIFIER(1).getText());
+        if (ctx.IDENTIFIER(0) != null) {
+            enumValue.setEnumName(ctx.IDENTIFIER(0).getText());
+        }
+        if (ctx.IDENTIFIER(1) != null) {
+            enumValue.setValueName(ctx.IDENTIFIER(1).getText());
+        }
         return enumValue;
     }
 
     @Override
-    public Object visitClassDeclaration(HTMLParser.ClassDeclarationContext ctx) {
+    public ClassDeclaration visitClassDeclarationLabel(HTMLParser.ClassDeclarationLabelContext ctx) {
         ClassDeclaration classDecl = new ClassDeclaration();
-        classDecl.setClassName(ctx.IDENTIFIER(0).getText());
-        if(ctx.EXTENDS() != null) {
+        if (ctx.IDENTIFIER(0) != null) {
+            classDecl.setClassName(ctx.IDENTIFIER(0).getText());
+        }
+        if (ctx.EXTENDS() != null && ctx.IDENTIFIER().size() > 1) {
             classDecl.setExtendsClassName(ctx.IDENTIFIER(1).getText());
         }
-        if(ctx.block() != null) {
-            Block block = (Block) visit(ctx.block());
-            classDecl.setBlock(block);
+        if (ctx.IMPLEMENTS() != null) {
+            int startIndex = ctx.EXTENDS() != null ? 2 : 1;
+            for (int i = startIndex; i < ctx.IDENTIFIER().size(); i++) {
+                classDecl.addImplement(ctx.IDENTIFIER(i).getText());
+            }
+        }
+        for (HTMLParser.ClassBodyContext bodyCtx : ctx.classBody()) {
+            ClassBody body = null;
+            if (bodyCtx instanceof HTMLParser.ClassBodyVariableContext) {
+                body = visitClassBodyVariable((HTMLParser.ClassBodyVariableContext) bodyCtx);
+            } else if (bodyCtx instanceof HTMLParser.ClassBodyFunctionContext) {
+                body = visitClassBodyFunction((HTMLParser.ClassBodyFunctionContext) bodyCtx);
+            } else if (bodyCtx instanceof HTMLParser.ClassBodyConstructorContext) {
+                body = visitClassBodyConstructor((HTMLParser.ClassBodyConstructorContext) bodyCtx);
+            }
+            if (body != null) {
+                classDecl.addClassBody(body);
+            }
         }
         return classDecl;
     }
 
     @Override
-    public Object visitObjectClass(HTMLParser.ObjectClassContext ctx) {
-        ObjectClass objClass = new ObjectClass();
-        objClass.setVariableName(ctx.IDENTIFIER(0).getText());
-        objClass.setClassName(ctx.IDENTIFIER(1).getText());
-        if(ctx.expression() != null && !ctx.expression().isEmpty()) {
-            List<Expression> exprList = new ArrayList<>();
-            for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
-                Expression expr = (Expression) visit(exprCtx);
-                exprList.add(expr);
+    public ClassBody visitClassBodyVariable(HTMLParser.ClassBodyVariableContext ctx) {
+        ClassBody classBody = new ClassBody();
+        HTMLParser.VariableDeclarationContext varCtx = ctx.variableDeclaration();
+        if (varCtx != null) {
+            switch (varCtx) {
+                case HTMLParser.VariableDeclarationBasicContext variableDeclarationBasicContext ->
+                        classBody.setVariableDeclaration(visitVariableDeclarationBasic(variableDeclarationBasicContext));
+                case HTMLParser.VariableDeclarationArrayContext variableDeclarationArrayContext ->
+                        classBody.setVariableDeclaration(visitVariableDeclarationArray(variableDeclarationArrayContext));
+                case HTMLParser.VariableDeclarationSDoLarContext variableDeclarationSDoLarContext ->
+                        classBody.setVariableDeclaration(visitVariableDeclarationSDoLar(variableDeclarationSDoLarContext));
+                case HTMLParser.VariableDeclarationDecoratorContext variableDeclarationDecoratorContext ->
+                        classBody.setVariableDeclaration(visitVariableDeclarationDecorator(variableDeclarationDecoratorContext));
+                default -> {
+                }
             }
-            objClass.setExpressions(exprList);
         }
-        return objClass;
+        return classBody;
     }
 
     @Override
-    public Object visitInterfaceDeclaration(HTMLParser.InterfaceDeclarationContext ctx) {
-        InterfaceDeclaration interfaceDecl = new InterfaceDeclaration();
-        if (ctx.IDENTIFIER() != null) {
-            interfaceDecl.setIdentifier(ctx.IDENTIFIER().getText());
+    public ClassBody visitClassBodyFunction(HTMLParser.ClassBodyFunctionContext ctx) {
+        ClassBody classBody = new ClassBody();
+        HTMLParser.FunctionDeclarationContext funcCtx = ctx.functionDeclaration();
+        if (funcCtx != null) {
+            switch (funcCtx) {
+                case HTMLParser.FunctionDeclarationLabelContext functionDeclarationLabelContext ->
+                        classBody.setFunctionDeclaration(visitFunctionDeclarationLabel(functionDeclarationLabelContext));
+                case HTMLParser.FunctionDeclarationArrowOrAssignContext functionDeclarationArrowOrAssignContext ->
+                        classBody.setFunctionDeclaration(visitFunctionDeclarationArrowOrAssign(functionDeclarationArrowOrAssignContext));
+                case HTMLParser.FunctionCallOrBlockContext functionCallOrBlockContext ->
+                        classBody.setFunctionDeclaration(visitFunctionCallOrBlock(functionCallOrBlockContext));
+                default -> {
+                }
+            }
         }
+        return classBody;
+    }
+
+    @Override
+    public ClassBody visitClassBodyConstructor(HTMLParser.ClassBodyConstructorContext ctx) {
+        ClassBody classBody = new ClassBody();
+        HTMLParser.ConstructorDeclarationContext consCtx = ctx.constructorDeclaration();
+        if (consCtx instanceof HTMLParser.ConstructorDeclarationLabelContext) {
+            classBody.setConstructorDeclaration(visitConstructorDeclarationLabel((HTMLParser.ConstructorDeclarationLabelContext) consCtx));
+        }
+        return classBody;
+    }
+
+    @Override
+    public ObjectClass visitObjectClassLabel(HTMLParser.ObjectClassLabelContext ctx) {
+        ObjectClass obj = new ObjectClass();
+        obj.setVariableName(ctx.IDENTIFIER(0).getText());
+        obj.setClassName(ctx.IDENTIFIER(1).getText());
+        List<Expression> exprList = new ArrayList<>();
+        for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+            Expression expr = (Expression) visit(exprCtx);
+            exprList.add(expr);
+        }
+        obj.setExpressions(exprList);
+        return obj;
+    }
+
+    @Override
+    public Object visitInterfaceDeclarationLabel(HTMLParser.InterfaceDeclarationLabelContext ctx) {
+        InterfaceDeclaration interfaceDecl = new InterfaceDeclaration();
+        interfaceDecl.setIdentifier(ctx.IDENTIFIER().getText());
         if (ctx.block() != null) {
             Block block = (Block) visit(ctx.block());
             interfaceDecl.setBlock(block);
@@ -710,14 +1166,10 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
     }
 
     @Override
-    public Object visitObjectInterface(HTMLParser.ObjectInterfaceContext ctx) {
+    public Object visitObjectInterfaceLabel(HTMLParser.ObjectInterfaceLabelContext ctx) {
         ObjectInterface objInterface = new ObjectInterface();
-        if (ctx.IDENTIFIER(0) != null) {
-            objInterface.setName(ctx.IDENTIFIER(0).getText());
-        }
-        if (ctx.IDENTIFIER(1) != null) {
-            objInterface.setTypeName(ctx.IDENTIFIER(1).getText());
-        }
+        objInterface.setName(ctx.IDENTIFIER(0).getText());
+        objInterface.setTypeName(ctx.IDENTIFIER(1).getText());
         if (ctx.objectInterfaceBody() != null) {
             ObjectInterfaceBody body = (ObjectInterfaceBody) visit(ctx.objectInterfaceBody());
             objInterface.setObjectInterfaceBody(body);
@@ -726,382 +1178,750 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
     }
 
     @Override
-    public Object visitObjectInterfaceBody(HTMLParser.ObjectInterfaceBodyContext ctx) {
+    public Object visitObjectInterfaceBodyLabel(HTMLParser.ObjectInterfaceBodyLabelContext ctx) {
         ObjectInterfaceBody body = new ObjectInterfaceBody();
-        int i = 0;
-        int childCount = ctx.getChildCount();
-        while (i < childCount) {
-            String key = ctx.getChild(i).getText();
-            i++;
-            if (i >= childCount || !ctx.getChild(i).getText().equals(":")) {
-                break;
+        String key = ctx.IDENTIFIER(0).getText();
+        String value = null;
+        if (ctx.VALUE().size() > 0) {
+            value = ctx.VALUE(0).getText();
+        } else if (ctx.TRUE().size() > 0) {
+            value = "true";
+        } else if (ctx.FALSE().size() > 0) {
+            value = "false";
+        }
+        body.addProperty(new ObjectInterfaceBody.Property(key, value));
+        int valueIndex = 1;
+        for (int i = 1; i < ctx.IDENTIFIER().size(); i++) {
+            String k = ctx.IDENTIFIER(i).getText();
+            String v = null;
+            if (ctx.VALUE().size() > valueIndex) {
+                v = ctx.VALUE(valueIndex).getText();
+                valueIndex++;
+            } else if (ctx.TRUE().size() >= valueIndex) {
+                v = "true";
+                valueIndex++;
+            } else if (ctx.FALSE().size() >= valueIndex) {
+                v = "false";
+                valueIndex++;
             }
-            i++;
-            if (i >= childCount) break;
-            String value = ctx.getChild(i).getText();
-            body.addProperty(new ObjectInterfaceBody.Property(key, value));
-            i++;
-            if (i < childCount) {
-                String nextToken = ctx.getChild(i).getText();
-                if (nextToken.equals(",")) {
-                    i++;
-                }
-            }
+            body.addProperty(new ObjectInterfaceBody.Property(k, v));
         }
         return body;
     }
 
     @Override
-    public Object visitFunctionDeclaration(HTMLParser.FunctionDeclarationContext ctx) {
-        FunctionDeclaration funcDecl = new FunctionDeclaration();
-        String functionName = ctx.IDENTIFIER().getText();
+    public FunctionDeclaration visitFunctionDeclarationLabel(HTMLParser.FunctionDeclarationLabelContext ctx) {
+        FunctionDeclaration func = new FunctionDeclaration();
+        func.setName(ctx.IDENTIFIER().getText());
         int line = ctx.getStart().getLine();
-        symbolTable.addFunctionRow("function-call", functionName, line);
-
-        if (ctx.FUNCTION() != null && ctx.IDENTIFIER() != null) {
-
-
-            if (ctx.parameterList() != null) {
-                funcDecl.setParameterList((ParameterList) visit(ctx.parameterList()));
-            }
-            if (ctx.type() != null) {
-                funcDecl.setType((Type) visit(ctx.type()));
-            }
-            if (ctx.block() != null) {
-                funcDecl.setBlock((Block) visit(ctx.block()));
-            }
-        } else if (ctx.ASSIGN() != null) {
-            if (ctx.parameterList() != null) {
-                funcDecl.setParameterList((ParameterList) visit(ctx.parameterList()));
-            }
-            if (ctx.type() != null) {
-                funcDecl.setType((Type) visit(ctx.type()));
-            }
-            if (ctx.expression() != null) {
-                funcDecl.setExpression((Expression) visit(ctx.expression()));
-            } else if (ctx.block() != null) {
-                funcDecl.setBlock((Block) visit(ctx.block()));
-            }
-        } else if (ctx.parameterList() != null && ctx.block() != null) {
-            funcDecl.setParameterList((ParameterList) visit(ctx.parameterList()));
-            funcDecl.setBlock((Block) visit(ctx.block()));
+        symbolTable.addFunctionRow("normal-function", func.getName(), line);
+        if (ctx.parameterList() != null) {
+            func.setParameterList((ParameterList) visit(ctx.parameterList()));
         }
-        return funcDecl;
+        if (ctx.type() != null) {
+            func.setType((Type) visit(ctx.type()));
+        }
+        if (ctx.block() != null) {
+            func.setBlock((Block) visit(ctx.block()));
+        }
+        func.setArrowFunction(false);
+        func.setAssignment(false);
+        return func;
     }
 
     @Override
-    public Object visitParameterList(HTMLParser.ParameterListContext ctx) {
+    public FunctionDeclaration visitFunctionDeclarationArrowOrAssign(HTMLParser.FunctionDeclarationArrowOrAssignContext ctx) {
+        FunctionDeclaration func = new FunctionDeclaration();
+        func.setName(ctx.IDENTIFIER(0).getText());
+        int line = ctx.getStart().getLine();
+        if (ctx.ARROW() != null) {
+            symbolTable.addFunctionRow("arrow-function", func.getName(), line);
+        } else if (ctx.ASSIGN() != null) {
+            symbolTable.addFunctionRow("assigned-function", func.getName(), line);
+        } else {
+            symbolTable.addFunctionRow("function", func.getName(), line);
+        }
+        if (ctx.DOT() != null && ctx.IDENTIFIER().size() > 1) func.setObjectName(ctx.IDENTIFIER(1).getText());
+        func.setAssignment(ctx.ASSIGN() != null);
+        func.setArrowFunction(ctx.ARROW() != null || ctx.FUNCTION() != null);
+        if (ctx.parameterList() != null) func.setParameterList((ParameterList) visit(ctx.parameterList()));
+        if (ctx.type() != null) func.setType((Type) visit(ctx.type()));
+        if (ctx.expression() != null) func.setExpression((Expression) visit(ctx.expression()));
+        if (ctx.block() != null) func.setBlock((Block) visit(ctx.block()));
+        return func;
+    }
+
+    @Override
+    public FunctionDeclaration visitFunctionCallOrBlock(HTMLParser.FunctionCallOrBlockContext ctx) {
+        FunctionDeclaration func = new FunctionDeclaration();
+        func.setName(ctx.IDENTIFIER().getText());
+        int line = ctx.getStart().getLine();
+        symbolTable.addFunctionRow("function-call", func.getName(), line);
+
+        if (ctx.DOT() != null && ctx.expression() != null) {
+            func.setObjectName(ctx.expression().getText());
+        }
+        if (ctx.parameterList() != null) {
+            func.setParameterList((ParameterList) visit(ctx.parameterList()));
+        }
+        if (ctx.block() != null) {
+            func.setBlock((Block) visit(ctx.block()));
+        } else if (ctx.expression() != null) {
+            func.setExpression((Expression) visit(ctx.expression()));
+        }
+        func.setArrowFunction(false);
+        func.setAssignment(false);
+        return func;
+    }
+
+    @Override
+    public Object visitParameterListExpression(HTMLParser.ParameterListExpressionContext ctx) {
         ParameterList paramList = new ParameterList();
-        if (ctx.variableDeclaration() != null && !ctx.variableDeclaration().isEmpty()) {
-            for (HTMLParser.VariableDeclarationContext varCtx : ctx.variableDeclaration()) {
-                paramList.addParameter(visit(varCtx));
-            }
-        }
-        else if (ctx.IDENTIFIER() != null && !ctx.IDENTIFIER().isEmpty()) {
-            for (TerminalNode id : ctx.IDENTIFIER()) {
-                paramList.addParameter(id.getText());
-            }
-        }
-        else if (ctx.VALUE() != null && !ctx.VALUE().isEmpty()) {
-            for (TerminalNode val : ctx.VALUE()) {
-                paramList.addParameter(val.getText());
-            }
+        for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+            Expression exprNode = (Expression) visit(exprCtx);
+            paramList.addParameter(exprNode);
         }
         return paramList;
     }
 
     @Override
-    public Object visitCallFunctios(HTMLParser.CallFunctiosContext ctx) {
-
+    public CallFunctios visitCallFunctionLabel(HTMLParser.CallFunctionLabelContext ctx) {
         CallFunctios call = new CallFunctios();
-        call.setFunctionName(ctx.IDENTIFIER().getText());
-        String full = ctx.getText(); // أو ctx.STRING() إذا كانت القيمة في STRING
-        Pattern pattern = Pattern.compile("(\\w+)\\s*\\(");  // التقاط اسم الدالة فقط
-        Matcher matcher = pattern.matcher(full);
-
-        if (matcher.find()) {
-            String functionName = matcher.group(1); // showDetails
-
-            if (ctx.expression() != null && !ctx.expression().isEmpty()) {
-                for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
-                    Expression expr = (Expression) visit(exprCtx);
-                    call.addArgument(expr);
-                    int line = ctx.getStart().getLine();
-                    symbolTable.addFunctionRow("function-call", functionName, line);
-                    System.out.println("📞 Template function call: " + functionName + " at line " + line);
-
-                }
-            }
-            return call;
+        String functionName = ctx.IDENTIFIER(0).getText();
+        if (ctx.DOT() != null && ctx.IDENTIFIER().size() > 1) {
+            functionName = ctx.IDENTIFIER(0).getText() + "." + ctx.IDENTIFIER(1).getText();
         }
-        return true;
+        call.setFunctionName(functionName);
+        if (ctx.expression() != null) {
+            for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+                Expression exprNode = (Expression) visit(exprCtx);
+                call.addArgument(exprNode);
+            }
+        }
+        int line = ctx.getStart().getLine();
+        symbolTable.addFunctionRow("function-call", functionName, line);
+        System.out.printf("📞 Template function call: %s at line %d%n", functionName, line);
+        return call;
     }
+
     @Override
-    public Object visitConsolDeclaration(HTMLParser.ConsolDeclarationContext ctx) {
+    public CallFunctios visitCallFunctionBacktick(HTMLParser.CallFunctionBacktickContext ctx) {
+        CallFunctios call = new CallFunctios();
+        String functionName = ctx.IDENTIFIER().getText();
+        call.setFunctionName(functionName);
+        if (ctx.expression() != null) {
+            for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+                Expression exprNode = (Expression) visit(exprCtx);
+                call.addArgument(exprNode);
+            }
+        }
+        int line = ctx.getStart().getLine();
+        symbolTable.addFunctionRow("function-call", functionName, line);
+        System.out.printf("📞 Template function call: %s at line %d%n", functionName, line);
+        return call;
+    }
+
+    @Override
+    public ConstructorDeclaration visitConstructorDeclarationLabel(HTMLParser.ConstructorDeclarationLabelContext ctx) {
+        ConstructorDeclaration constructor = new ConstructorDeclaration();
+        if (ctx.parameterList() != null) {
+            ParameterList params = (ParameterList) visit(ctx.parameterList());
+            constructor.setParameterList(params);
+        }
+        if (ctx.block() != null) {
+            Block blk = (Block) visit(ctx.block());
+            constructor.setBlock(blk);
+        }
+        return constructor;
+    }
+
+    @Override
+    public ConsolDeclaration visitConsolDeclarationLabel(HTMLParser.ConsolDeclarationLabelContext ctx) {
         ConsolDeclaration consol = new ConsolDeclaration();
-        consol.addExpression((Expression) visit(ctx.expression(0)));
+        if (ctx.LOG() != null) {
+            consol.setMethodName("LOG");
+        } else if (ctx.expression() != null && !ctx.expression().isEmpty()) {
+            Expression methodExpr = (Expression) visit(ctx.expression(0));
+            consol.setMethodName(methodExpr.toString());
+        }
         for (int i = 1; i < ctx.expression().size(); i++) {
-            consol.addExpression((Expression) visit(ctx.expression(i)));
+            Expression argExpr = (Expression) visit(ctx.expression(i));
+            consol.addArgument(argExpr);
         }
         return consol;
     }
 
     @Override
-    public Object visitReturnStatement(HTMLParser.ReturnStatementContext ctx) {
+    public ReturnStatement visitReturnStatementLabel(HTMLParser.ReturnStatementLabelContext ctx) {
         ReturnStatement returnStmt = new ReturnStatement();
-        returnStmt.setExpression((Expression) visit(ctx.expression()));
+        if (ctx.expression() != null) {
+            Expression expr = (Expression) visit(ctx.expression());
+            returnStmt.setExpression(expr);
+        }
         return returnStmt;
     }
 
     @Override
-    public Object visitThrowStatement(HTMLParser.ThrowStatementContext ctx) {
+    public ThrowStatement visitThrowStatementLabel(HTMLParser.ThrowStatementLabelContext ctx) {
         ThrowStatement throwStmt = new ThrowStatement();
-        throwStmt.setExceptionName(ctx.IDENTIFIER().getText());
-        throwStmt.setMessage(ctx.STRING_CONTENT().getText());
+        if (ctx.IDENTIFIER() != null) {
+            throwStmt.setExceptionName(ctx.IDENTIFIER().getText());
+        }
+        if (ctx.STRING_CONTENT() != null) {
+            throwStmt.setMessage(ctx.STRING_CONTENT().getText());
+        }
         return throwStmt;
     }
 
     @Override
-    public Object visitExpressionStatement(HTMLParser.ExpressionStatementContext ctx) {
+    public ExpressionStatement visitExpressionStatementLabel(HTMLParser.ExpressionStatementLabelContext ctx) {
         ExpressionStatement exprStmt = new ExpressionStatement();
-
-        exprStmt.setExpression((Expression) visit(ctx.expression()));
+        if (ctx.expression() != null) {
+            Expression exprNode = (Expression) visit(ctx.expression());
+            exprStmt.setExpression(exprNode);
+        }
         return exprStmt;
     }
 
     @Override
-    public Object visitExpression(HTMLParser.ExpressionContext ctx) {
-        Expression expr = new Expression();
-        if (ctx.callFunctios() != null) {
-            expr.setCallFunctios((CallFunctios) visit(ctx.callFunctios()));
-        } else if (ctx.variableDeclaration() != null) {
-            expr.setVariableDeclaration((VariableDeclaration) visit(ctx.variableDeclaration()));
-        } else if (ctx.IDENTIFIER() != null) {
-            expr.setIdentifier(ctx.IDENTIFIER().getText());
-        } else if (ctx.VALUE() != null) {
-            expr.setValue(ctx.VALUE().getText());
-        } else if (ctx.STRING_CONTENT() != null) {
-            expr.setValue(ctx.STRING_CONTENT().getText());
-        } else if (ctx.TRUE() != null) {
-            expr.setBooleanValue(true);
-        } else if (ctx.FALSE() != null) {
-            expr.setBooleanValue(false);
-        }
-        return expr;
+    public ValueExpression visitExpressionValue(HTMLParser.ExpressionValueContext ctx) {
+        return new ValueExpression(ctx.VALUE().getText());
     }
 
     @Override
-    public Object visitBlock(HTMLParser.BlockContext ctx) {
+    public EnumValueExpression visitExpressionEnumValue(HTMLParser.ExpressionEnumValueContext ctx) {
+        HTMLParser.EnumValueLabelContext enumCtx = ctx.getRuleContext(HTMLParser.EnumValueLabelContext.class, 0);
+        if (enumCtx != null) {
+            EnumValue enumValueNode = (EnumValue) visit(enumCtx);
+            return new EnumValueExpression(enumValueNode);
+        }
+        return null;
+    }
+
+    @Override
+    public ConsoleExpression visitExpressionConsole(HTMLParser.ExpressionConsoleContext ctx) {
+        HTMLParser.ConsolDeclarationLabelContext consolCtx = ctx.getRuleContext(HTMLParser.ConsolDeclarationLabelContext.class, 0);
+        if (consolCtx != null) {
+            ConsolDeclaration consolNode = (ConsolDeclaration) visit(consolCtx);
+            return new ConsoleExpression(consolNode);
+        }
+        return null;
+    }
+
+    @Override
+    public TupleLiteralExpression visitExpressionTupleLiteral(HTMLParser.ExpressionTupleLiteralContext ctx) {
+        HTMLParser.TupleLiteralLabelContext tupleCtx = ctx.getRuleContext(HTMLParser.TupleLiteralLabelContext.class, 0);
+        if (tupleCtx != null) {
+            TupleLiteral tupleNode = (TupleLiteral) visit(tupleCtx);
+            return new TupleLiteralExpression(tupleNode);
+        }
+        return null;
+    }
+
+    @Override
+    public VariableDeclarationExpression visitExpressionVariableDeclaration(HTMLParser.ExpressionVariableDeclarationContext ctx) {
+        VariableDeclaration variableDecl = null;
+        if (ctx.variableDeclaration() != null) {
+            HTMLParser.VariableDeclarationContext varCtx = ctx.variableDeclaration();
+            if (varCtx instanceof HTMLParser.VariableDeclarationBasicContext) {
+                variableDecl = visitVariableDeclarationBasic((HTMLParser.VariableDeclarationBasicContext) varCtx);
+            } else if (varCtx instanceof HTMLParser.VariableDeclarationArrayContext) {
+                variableDecl = visitVariableDeclarationArray((HTMLParser.VariableDeclarationArrayContext) varCtx);
+            } else if (varCtx instanceof HTMLParser.VariableDeclarationSDoLarContext) {
+                variableDecl = visitVariableDeclarationSDoLar((HTMLParser.VariableDeclarationSDoLarContext) varCtx);
+            } else if (varCtx instanceof HTMLParser.VariableDeclarationDecoratorContext) {
+                variableDecl = visitVariableDeclarationDecorator((HTMLParser.VariableDeclarationDecoratorContext) varCtx);
+            }
+        }
+        if (variableDecl != null) {
+            return new VariableDeclarationExpression(variableDecl);
+        }
+        return null;
+    }
+
+    @Override
+    public CallFunctionExpression visitExpressionCallFunction(HTMLParser.ExpressionCallFunctionContext ctx) {
+        CallFunctios callNode = null;
+        if (ctx.callFunctios() != null) {
+            HTMLParser.CallFunctiosContext callCtx = ctx.callFunctios();
+            if (callCtx instanceof HTMLParser.CallFunctionLabelContext) {
+                callNode = visitCallFunctionLabel((HTMLParser.CallFunctionLabelContext) callCtx);
+            } else if (callCtx instanceof HTMLParser.CallFunctionBacktickContext) {
+                callNode = visitCallFunctionBacktick((HTMLParser.CallFunctionBacktickContext) callCtx);
+            }
+        }
+        if (callNode != null) {
+            return new CallFunctionExpression(callNode);
+        }
+        return null;
+    }
+
+    @Override
+    public TypeAssertionExpression visitExpressionTypeAssertion(HTMLParser.ExpressionTypeAssertionContext ctx) {
+        TypeAssertion typeAssertionNode = null;
+        HTMLParser.TypeAssertionLabelContext typeCtx = ctx.getRuleContext(HTMLParser.TypeAssertionLabelContext.class, 0);
+        if (typeCtx != null) {
+            typeAssertionNode = visitTypeAssertionLabel(typeCtx);
+        }
+        if (typeAssertionNode != null) {
+            return new TypeAssertionExpression(typeAssertionNode);
+        }
+        return null;
+    }
+
+    @Override
+    public BracketExpression visitExpressionBracket(HTMLParser.ExpressionBracketContext ctx) {
+        Expression objectExpr = null;
+        Expression indexExpr = null;
+        if (!ctx.expression().isEmpty()) {
+            objectExpr = (Expression) visit(ctx.expression(0));
+        }
+        if (ctx.expression().size() > 1) {
+            indexExpr = (Expression) visit(ctx.expression(1));
+        }
+        if (objectExpr != null && indexExpr != null) {
+            return new BracketExpression(objectExpr, indexExpr);
+        }
+        return null;
+    }
+
+    @Override
+    public ConstructorExpression visitExpressionConstructor(HTMLParser.ExpressionConstructorContext ctx) {
+        ConstructorDeclaration constructorDecl = null;
+        if (!ctx.children.isEmpty()) {
+            HTMLParser.ConstructorDeclarationContext consCtx = (HTMLParser.ConstructorDeclarationContext) ctx.getChild(0);
+            if (consCtx instanceof HTMLParser.ConstructorDeclarationLabelContext) {
+                constructorDecl = visitConstructorDeclarationLabel((HTMLParser.ConstructorDeclarationLabelContext) consCtx);
+            }
+        }
+        if (constructorDecl != null) {
+            return new ConstructorExpression(constructorDecl);
+        }
+        return null;
+    }
+
+    @Override
+    public TrueExpression visitExpressionTrue(HTMLParser.ExpressionTrueContext ctx) {
+        return new TrueExpression();
+    }
+
+    @Override
+    public IdentifierExpression visitExpressionIdentifier(HTMLParser.ExpressionIdentifierContext ctx) {
+        return new IdentifierExpression(ctx.IDENTIFIER().getText());
+    }
+
+    @Override
+    public NotExpression visitExpressionNot(HTMLParser.ExpressionNotContext ctx) {
+        Expression innerExpr = (Expression) visit(ctx.expression());
+        return new NotExpression(innerExpr);
+    }
+
+    @Override
+    public FalseExpression visitExpressionFalse(HTMLParser.ExpressionFalseContext ctx) {
+        return new FalseExpression();
+    }
+
+    @Override
+    public ArrayLiteralExpression visitExpressionArrayLiteral(HTMLParser.ExpressionArrayLiteralContext ctx) {
+        ArrayLiteral arrayNode = null;
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            var child = ctx.getChild(i);
+            if (child instanceof HTMLParser.ArrayLiteralValueLabelContext) {
+                arrayNode = visitArrayLiteralValueLabel((HTMLParser.ArrayLiteralValueLabelContext) child);
+                break;
+            } else if (child instanceof HTMLParser.ArrayLiteralStringLabelContext) {
+                arrayNode = visitArrayLiteralStringLabel((HTMLParser.ArrayLiteralStringLabelContext) child);
+                break;
+            } else if (child instanceof HTMLParser.ArrayLiteralComplexLabelContext) {
+                arrayNode = visitArrayLiteralComplexLabel((HTMLParser.ArrayLiteralComplexLabelContext) child);
+                break;
+            }
+        }
+        if (arrayNode != null) {
+            return new ArrayLiteralExpression(arrayNode);
+        }
+        return null;
+    }
+
+    @Override
+    public StringExpression visitExpressionString(HTMLParser.ExpressionStringContext ctx) {
+        if (ctx.STRING_CONTENT() != null) {
+            return new StringExpression(ctx.STRING_CONTENT().getText());
+        }
+        return null;
+    }
+
+    @Override
+    public NullExpression visitExpressionNull(HTMLParser.ExpressionNullContext ctx) {
+        return new NullExpression();
+    }
+
+    @Override
+    public OrExpression visitExpressionOr(HTMLParser.ExpressionOrContext ctx) {
+        Expression leftExpr = (Expression) visit(ctx.expression(0));
+        Expression rightExpr = (Expression) visit(ctx.expression(1));
+        return new OrExpression(leftExpr, rightExpr);
+    }
+
+    @Override
+    public DotIdentifierExpression visitExpressionDotIdentifier(HTMLParser.ExpressionDotIdentifierContext ctx) {
+        Expression objectExpr = (Expression) visit(ctx.expression());
+        String propertyName = ctx.IDENTIFIER().getText();
+        return new DotIdentifierExpression(objectExpr, propertyName);
+    }
+
+    @Override
+    public ObjectLiteralExpression visitExpressionObjectLiteral(HTMLParser.ExpressionObjectLiteralContext ctx) {
+        ObjectLiteral objLiteral = null;
+        if (ctx.getChildCount() > 0) {
+            for (int i = 0; i < ctx.getChildCount(); i++) {
+                if (ctx.getChild(i) instanceof HTMLParser.ObjectLiteralLabelContext) {
+                    objLiteral = visitObjectLiteralLabel((HTMLParser.ObjectLiteralLabelContext) ctx.getChild(i));
+                    break;
+                }
+            }
+        }
+        if (objLiteral != null) {
+            return new ObjectLiteralExpression(objLiteral);
+        }
+
+        return null;
+    }
+
+    @Override
+    public ThisExpression visitExpressionThis(HTMLParser.ExpressionThisContext ctx) {
+        HTMLParser.ThisStatementLabelContext thisCtx = ctx.getRuleContext(HTMLParser.ThisStatementLabelContext.class, 0);
+        if (thisCtx != null) {
+            ThisStatement thisStmt = visitThisStatementLabel(thisCtx);
+            return new ThisExpression(thisStmt);
+        }
+        return null;
+    }
+
+    @Override
+    public Block visitBlockLabel(HTMLParser.BlockLabelContext ctx) {
         Block block = new Block();
         for (HTMLParser.StatementContext stmtCtx : ctx.statement()) {
-            Statement stmt = (Statement) visit(stmtCtx);
-            block.getStatementArrayList().add(stmt);
+            Statement stmtNode = (Statement) visit(stmtCtx);
+            if (stmtNode != null) {
+                block.getStatementArrayList().add(stmtNode);
+            }
         }
         return block;
     }
 
     @Override
-    public Object visitThisStatement(HTMLParser.ThisStatementContext ctx) {
+    public ThisStatement visitThisStatementLabel(HTMLParser.ThisStatementLabelContext ctx) {
         ThisStatement thisStmt = new ThisStatement();
-        thisStmt.setVariableName(ctx.IDENTIFIER(0).getText());
-        thisStmt.setAssignedName(ctx.IDENTIFIER(1).getText());
+        for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+            Expression exprNode = (Expression) visit(exprCtx);
+            thisStmt.addAccessedExpression(exprNode);
+        }
+        if (ctx.ASSIGN() != null && ctx.expression().size() > 0) {
+            Expression assignedExpr = (Expression) visit(ctx.expression(ctx.expression().size() - 1));
+            thisStmt.setAssignedExpression(assignedExpr);
+        }
         return thisStmt;
     }
 
     @Override
-    public Object visitEmitStatement(HTMLParser.EmitStatementContext ctx) {
-        EmitStatement emitStatement = new EmitStatement();
-        ObjectLiteral objLiteral = (ObjectLiteral) visit(ctx.objectLiteral());
-        emitStatement.setObjectLiteral(objLiteral);
-        return emitStatement;
-    }
-
-    @Override
-    public Object visitObjectLiteral(HTMLParser.ObjectLiteralContext ctx) {
-        ObjectLiteral objectLiteral = new ObjectLiteral();
-        List<ObjectProperty> props = new ArrayList<>();
-        for (HTMLParser.ObjectPropertyContext propCtx : ctx.objectProperty()) {
-            ObjectProperty prop = (ObjectProperty) visit(propCtx);
-            props.add(prop);
+    public EmitStatement visitEmitStatementLabel(HTMLParser.EmitStatementLabelContext ctx) {
+        EmitStatement emitStmt = new EmitStatement();
+        if (ctx.IDENTIFIER() != null) {
+            emitStmt.setIdentifier(ctx.IDENTIFIER().getText());
         }
-        objectLiteral.setObjectProperties(props);
-        return objectLiteral;
+        if (ctx.objectLiteral() != null) {
+            ObjectLiteral objLit = (ObjectLiteral) visit(ctx.objectLiteral());
+            emitStmt.setObjectLiteral(objLit);
+        }
+        return emitStmt;
     }
 
     @Override
-    public Object visitObjectProperty(HTMLParser.ObjectPropertyContext ctx) {
+    public ObjectLiteral visitObjectLiteralLabel(HTMLParser.ObjectLiteralLabelContext ctx) {
+        ObjectLiteral objLit = new ObjectLiteral();
+        for (HTMLParser.ObjectPropertyContext propCtx : ctx.objectProperty()) {
+            ObjectProperty prop = visitObjectPropertyLabel((HTMLParser.ObjectPropertyLabelContext) propCtx);
+            objLit.getObjectProperties().add(prop);
+        }
+        return objLit;
+    }
+
+    @Override
+    public ObjectProperty visitObjectPropertyLabel(HTMLParser.ObjectPropertyLabelContext ctx) {
         ObjectProperty prop = new ObjectProperty();
-        prop.setKey(ctx.IDENTIFIER().getText());
+        prop.setKey(ctx.IDENTIFIER(0).getText());
         if (ctx.STRING_CONTENT() != null) {
             prop.setValue(ctx.STRING_CONTENT().getText());
-        } else if (ctx.VALUE() != null) {
+            return prop;
+        }
+        if (ctx.VALUE() != null) {
             prop.setValue(ctx.VALUE().getText());
+            return prop;
+        }
+        if (ctx.IDENTIFIER().size() > 1) {
+            prop.setValue(ctx.IDENTIFIER(1).getText());
+            return prop;
+        }
+        for (ParseTree child : ctx.children) {
+            if (child instanceof HTMLParser.ThisStatementLabelContext) {
+                ThisStatement thisStmt = visitThisStatementLabel((HTMLParser.ThisStatementLabelContext) child);
+                prop.setThisStatement(thisStmt);
+            } else if (child instanceof HTMLParser.ArrayLiteralContext) {
+                ArrayLiteral arrayLit = (ArrayLiteral) visit(child);
+                prop.setArrayLiteral(arrayLit);
+            }
         }
         return prop;
     }
 
     @Override
-    public Object visitArrayLiteral(HTMLParser.ArrayLiteralContext ctx) {
-        ArrayLiteral arrayLiteral = new ArrayLiteral();
-        if (ctx.VALUE() != null && !ctx.VALUE().isEmpty()) {
-            List<String> values = new ArrayList<>();
-            for (TerminalNode valNode : ctx.VALUE()) {
-                values.add(valNode.getText());
-            }
-            arrayLiteral.setValues(values);
+    public ArrayLiteral visitArrayLiteralValueLabel(HTMLParser.ArrayLiteralValueLabelContext ctx) {
+        ArrayLiteral arrayLit = new ArrayLiteral();
+        for (TerminalNode val : ctx.VALUE()) {
+            ValueNode valueNode = new ValueNode(val.getText());
+            arrayLit.addElement(valueNode);
         }
-        if (ctx.STRING_CONTENT() != null && !ctx.STRING_CONTENT().isEmpty()) {
-            List<String> stringContents = new ArrayList<>();
-            for (TerminalNode strNode : ctx.STRING_CONTENT()) {
-                stringContents.add(strNode.getText());
-            }
-            arrayLiteral.setStringContents(stringContents);
-        }
-        if (ctx.mapLiteral() != null && !ctx.mapLiteral().isEmpty()) {
-            List<MapLiteral> mapLiterals = new ArrayList<>();
-            for (HTMLParser.MapLiteralContext mapCtx : ctx.mapLiteral()) {
-                MapLiteral mapLiteral = (MapLiteral) visitMapLiteral(mapCtx);
-                mapLiterals.add(mapLiteral);
-            }
-            arrayLiteral.setMapLiterals(mapLiterals);
-        }
-        return arrayLiteral;
+        return arrayLit;
     }
 
     @Override
-    public Object visitMapLiteral(HTMLParser.MapLiteralContext ctx) {
-        MapLiteral mapLiteral = new MapLiteral();
-        Map<String, Object> properties = new LinkedHashMap<>();
-        for (int i = 0; i < ctx.IDENTIFIER().size(); i++) {
-            String key = ctx.IDENTIFIER(i).getText();
-            if (ctx.VALUE(i) != null) {
-                properties.put(key, ctx.VALUE(i).getText());
-            } else if (ctx.STRING_CONTENT(i) != null) {
-                properties.put(key, ctx.STRING_CONTENT(i).getText());
+    public ArrayLiteral visitArrayLiteralStringLabel(HTMLParser.ArrayLiteralStringLabelContext ctx) {
+        ArrayLiteral arrayLit = new ArrayLiteral();
+        for (TerminalNode str : ctx.STRING_CONTENT()) {
+            StringNode strNode = new StringNode(str.getText());
+            arrayLit.addElement(strNode);
+        }
+        return arrayLit;
+    }
+
+    @Override
+    public ArrayLiteral visitArrayLiteralComplexLabel(HTMLParser.ArrayLiteralComplexLabelContext ctx) {
+        ArrayLiteral arrayLit = new ArrayLiteral();
+        for (int i = 0; i < ctx.getChildCount(); i++) {
+            ParseTree child = ctx.getChild(i);
+            if (child instanceof HTMLParser.ObjectLiteralLabelContext) {
+                ObjectLiteral objNode = visitObjectLiteralLabel((HTMLParser.ObjectLiteralLabelContext) child);
+                arrayLit.addElement(objNode);
+            }
+            else if (child instanceof HTMLParser.SpreadElementLabelContext) {
+                SpreadElement spreadNode = visitSpreadElementLabel((HTMLParser.SpreadElementLabelContext) child);
+                arrayLit.addElement(spreadNode);
+            }
+            else if (child instanceof HTMLParser.ExpressionContext) {
+                ASTNode exprNode = (ASTNode) visit(child);
+                arrayLit.addElement(exprNode);
             }
         }
-        mapLiteral.setProperties(properties);
-        return mapLiteral;
+        return arrayLit;
     }
 
     @Override
-    public Object visitTupleLiteral(HTMLParser.TupleLiteralContext ctx) {
-        TupleLiteral tupleLiteral = new TupleLiteral();
-        List<String> values = new ArrayList<>();
-        for (TerminalNode valueNode : ctx.VALUE()) {
-            values.add(valueNode.getText());
+    public TupleLiteral visitTupleLiteralLabel(HTMLParser.TupleLiteralLabelContext ctx) {
+        TupleLiteral tuple = new TupleLiteral();
+        for (TerminalNode valNode : ctx.VALUE()) {
+            tuple.addValue(valNode.getText());
         }
-        tupleLiteral.setValues(values);
-        return tupleLiteral;
+        return tuple;
     }
 
     @Override
-    public Object visitNgDirective(HTMLParser.NgDirectiveContext ctx) {
-        NgDirective ngDirective = new NgDirective();
-        if (ctx.NG_FOR() != null) {
-            ngDirective.setDirectiveName(ctx.NG_FOR().getText());
-        } else if (ctx.NG_IF() != null) {
-            ngDirective.setDirectiveName(ctx.NG_IF().getText());
+    public NgDirective visitNgForDirectiveLabel(HTMLParser.NgForDirectiveLabelContext ctx) {
+        NgDirective directive = new NgDirective();
+        directive.setDirectiveName(ctx.NG_FOR().getText());
+        if (ctx.STRING_CONTENT() != null) {
+            directive.setDirectiveValue(ctx.STRING_CONTENT().getText());
         }
-        ngDirective.setDirectiveValue(ctx.STRING_CONTENT().getText());
-        return ngDirective;
+        return directive;
     }
 
     @Override
-    public Object visitType(HTMLParser.TypeContext ctx) {
+    public NgDirective visitNgIfDirectiveLabel(HTMLParser.NgIfDirectiveLabelContext ctx) {
+        NgDirective directive = new NgDirective();
+        directive.setDirectiveName(ctx.NG_IF().getText());
+        if (ctx.STRING_CONTENT() != null) {
+            directive.setDirectiveValue(ctx.STRING_CONTENT().getText());
+        }
+        return directive;
+    }
+
+    @Override
+    public Type visitNumberTypeLabel(HTMLParser.NumberTypeLabelContext ctx) {
         Type type = new Type();
-        if (ctx.NUMBER() != null && ctx.LBRACKET() == null) {
-            type.setName("number");
-        } else if (ctx.NUMBER() != null && ctx.LBRACKET() != null) {
-            type.setName("number[]");
-        } else if (ctx.STRING() != null) {
-            type.setName("string");
-        } else if (ctx.BOOLEAN() != null) {
-            type.setName("boolean");
-        } else if (ctx.VOID() != null) {
-            type.setName("void");
-        } else if (ctx.ENUM() != null) {
-            type.setName("enum");
-        } else if (ctx.ANY() != null) {
-            if (ctx.LBRACKET() != null) {
-                type.setName("any[]");
-            } else {
-                type.setName("any");
-            }
-        } else if (ctx.ARRAY() != null) {
-            type.setName("array");
-            Type inner = (Type) visit(ctx.type(0));
+        type.setName("NUMBER");
+        return type;
+    }
+
+    @Override
+    public Type visitNumberArrayTypeLabel(HTMLParser.NumberArrayTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("NUMBER[]");
+        return type;
+    }
+
+    @Override
+    public Type visitStringTypeLabel(HTMLParser.StringTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("STRING");
+        return type;
+    }
+
+    @Override
+    public Type visitBooleanTypeLabel(HTMLParser.BooleanTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("BOOLEAN");
+        return type;
+    }
+
+    @Override
+    public Type visitArrayGenericTypeLabel(HTMLParser.ArrayGenericTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("ARRAY");
+        if (ctx.type() != null) {
+            Type inner = (Type) visit(ctx.type());
             type.setInnerType(inner);
-        } else if (ctx.LBRACKET() != null && ctx.type().size() > 1) {
-            type.setName("tuple");
-            List<Type> innerTypes = new ArrayList<>();
-            for (HTMLParser.TypeContext innerCtx : ctx.type()) {
-                innerTypes.add((Type) visit(innerCtx));
-            }
-            type.setTupleTypes(innerTypes);
-        } else if (ctx.IDENTIFIER() != null) {
-            type.setName(ctx.IDENTIFIER().getText());
         }
         return type;
     }
 
     @Override
-    public Object visitAssignment(HTMLParser.AssignmentContext ctx) {
+    public Type visitTupleTypeLabel(HTMLParser.TupleTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("TUPLE");
+        if (ctx.type() != null && !ctx.type().isEmpty()) {
+            List<Type> types = new ArrayList<>();
+            for (HTMLParser.TypeContext tCtx : ctx.type()) {
+                Type innerType = (Type) visit(tCtx);
+                types.add(innerType);
+            }
+            type.setTupleTypes(types);
+        }
+        return type;
+    }
+
+    @Override
+    public Type visitEnumTypeLabel(HTMLParser.EnumTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("ENUM");
+        return type;
+    }
+
+    @Override
+    public Type visitAnyTypeLabel(HTMLParser.AnyTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("ANY");
+        return type;
+    }
+
+    @Override
+    public Type visitVoidTypeLabel(HTMLParser.VoidTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName("VOID");
+        return type;
+    }
+
+    @Override
+    public Type visitIdentifierTypeLabel(HTMLParser.IdentifierTypeLabelContext ctx) {
+        Type type = new Type();
+        type.setName(ctx.IDENTIFIER().getText());
+        return type;
+    }
+
+    @Override
+    public Assignment visitAssignmentExpressionLabel(HTMLParser.AssignmentExpressionLabelContext ctx) {
         Assignment assignment = new Assignment();
-        if (!ctx.IDENTIFIER().isEmpty()) {
-            assignment.setTarget(ctx.IDENTIFIER(0).getText());
+        for (TerminalNode id : ctx.IDENTIFIER()) {
+            assignment.addTarget(id.getText());
         }
         if (ctx.expression() != null) {
-            Expression expr = (Expression) visit(ctx.expression());
-            assignment.setExpression(expr);
-        } else if (ctx.any_type() != null && !ctx.any_type().isEmpty()) {
-            List<Any_type> anyTypes = new ArrayList<>();
-            for (HTMLParser.Any_typeContext anyCtx : ctx.any_type()) {
-                Any_type a = (Any_type) visit(anyCtx);
-                anyTypes.add(a);
-            }
-            assignment.setAny_typeArrayList(anyTypes);
+            Expression exprNode = (Expression) visit(ctx.expression());
+            assignment.setExpression(exprNode);
         }
         return assignment;
     }
 
     @Override
-    public Object visitAny_type(HTMLParser.Any_typeContext ctx) {
-        Any_type anyType = new Any_type();
-        if (ctx.LBRACKET() != null && ctx.product() != null && !ctx.product().isEmpty()) {
-            List<Product> products = new ArrayList<>();
-            for (HTMLParser.ProductContext productCtx : ctx.product()) {
-                Product product = (Product) visit(productCtx);
-                products.add(product);
+    public Assignment visitAssignmentAnyTypeLabel(HTMLParser.AssignmentAnyTypeLabelContext ctx) {
+        Assignment assignment = new Assignment();
+        for (TerminalNode id : ctx.IDENTIFIER()) {
+            assignment.addTarget(id.getText());
+        }
+        if (ctx.any_type() != null && !ctx.any_type().isEmpty()) {
+            List<Any_type> anyList = new ArrayList<>();
+            for (HTMLParser.Any_typeContext anyCtx : ctx.any_type()) {
+                Any_type anyNode = (Any_type) visit(anyCtx);
+                anyList.add(anyNode);
             }
-            anyType.setProductArrayList(products);
+            assignment.setAnyTypes(anyList);
         }
-        else if (ctx.VALUE() != null) {
-            anyType.setRawValue(ctx.VALUE().getText());
-        } else if (ctx.COLOR_CODE() != null) {
-            anyType.setRawValue(ctx.COLOR_CODE().getText());
-        } else if (ctx.IDENTIFIER() != null) {
-            anyType.setRawValue(ctx.IDENTIFIER().getText());
-        } else if (ctx.NUMBER() != null) {
-            anyType.setRawValue(ctx.NUMBER().getText());
-        } else if (ctx.STRING() != null) {
-            anyType.setRawValue(ctx.STRING().getText());
-        } else if (ctx.ANY() != null) {
-            anyType.setRawValue(ctx.ANY().getText());
-        }
-        return anyType;
+        return assignment;
+    }
+
+
+    @Override
+    public Any_type visitAnyValueLabel(HTMLParser.AnyValueLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.VALUE().getText());
+        return any;
     }
 
     @Override
-    public Object visitProduct(HTMLParser.ProductContext ctx) {
+    public Any_type visitAnyColorCodeLabel(HTMLParser.AnyColorCodeLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.COLOR_CODE().getText());
+        return any;
+    }
+
+    @Override
+    public Any_type visitAnyIdentifierLabel(HTMLParser.AnyIdentifierLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.IDENTIFIER().getText());
+        return any;
+    }
+
+    @Override
+    public Any_type visitAnyNumberLabel(HTMLParser.AnyNumberLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.NUMBER().getText());
+        return any;
+    }
+
+    @Override
+    public Any_type visitAnyStringLabel(HTMLParser.AnyStringLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.STRING().getText());
+        return any;
+    }
+
+    @Override
+    public Any_type visitAnyAnyLabel(HTMLParser.AnyAnyLabelContext ctx) {
+        Any_type any = new Any_type();
+        any.setRawValue(ctx.ANY().getText());
+        return any;
+    }
+
+    @Override
+    public Any_type visitAnyArrayProductLabel(HTMLParser.AnyArrayProductLabelContext ctx) {
+        Any_type any = new Any_type();
+        for (HTMLParser.ProductContext pCtx : ctx.product()) {
+            Product productNode = visitProductObjectLabel((HTMLParser.ProductObjectLabelContext) pCtx);
+            any.getProductArrayList().add(productNode);
+        }
+        return any;
+    }
+
+    @Override
+    public Product visitProductObjectLabel(HTMLParser.ProductObjectLabelContext ctx) {
         Product product = new Product();
-        if (ctx.IDENTIFIER().size() >= 3 && ctx.STRING().size() >= 2) {
+        if (ctx.IDENTIFIER().size() >= 1 && ctx.NUMBER().size() >= 1) {
             product.setKey1(ctx.IDENTIFIER(0).getText());
-            if (!ctx.NUMBER().isEmpty()) {
-                product.setNumberValue(ctx.NUMBER(0).getText());
-            }
+            product.setNumberValue(ctx.NUMBER(0).getText());
+        }
+        if (ctx.IDENTIFIER().size() >= 2 && ctx.STRING().size() >= 1) {
             product.setKey2(ctx.IDENTIFIER(1).getText());
             product.setStringValue1(ctx.STRING(0).getText());
+        }
+        if (ctx.IDENTIFIER().size() >= 3 && ctx.STRING().size() >= 2) {
             product.setKey3(ctx.IDENTIFIER(2).getText());
             product.setStringValue2(ctx.STRING(1).getText());
         }
@@ -1109,17 +1929,52 @@ public class VisitorCompiler extends HTMLParserBaseVisitor {
     }
 
     @Override
-    public Object visitObjectCreation(HTMLParser.ObjectCreationContext ctx) {
+    public ObjectCreation visitObjectCreationLabel(HTMLParser.ObjectCreationLabelContext ctx) {
         ObjectCreation objCreation = new ObjectCreation();
-        objCreation.setVariableName(ctx.IDENTIFIER(0).getText());
-        objCreation.setClassName(ctx.IDENTIFIER(1).getText());
-        List<Expression> args = new ArrayList<>();
-        for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
-            Expression expr = (Expression) visit(exprCtx);
-            args.add(expr);
+        if (ctx.IDENTIFIER().size() >= 2) {
+            objCreation.setVariableName(ctx.IDENTIFIER(0).getText());
+            objCreation.setClassName(ctx.IDENTIFIER(1).getText());
         }
-        objCreation.setArguments(args);
+        if (ctx.expression() != null && !ctx.expression().isEmpty()) {
+            for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+                Expression exprNode = (Expression) visit(exprCtx);
+                objCreation.addArgument(exprNode);
+            }
+        }
         return objCreation;
+    }
+
+    @Override
+    public SpreadElement visitSpreadElementLabel(HTMLParser.SpreadElementLabelContext ctx) {
+        SpreadElement spread = new SpreadElement();
+        if (ctx.IDENTIFIER() != null) {
+            spread.setIdentifier(ctx.IDENTIFIER().getText());
+        }
+        return spread;
+    }
+
+    @Override
+    public IfStatement visitIfStatementLabel(HTMLParser.IfStatementLabelContext ctx) {
+        IfStatement ifStmt = new IfStatement();
+        if (ctx.expression() != null) {
+            for (HTMLParser.ExpressionContext exprCtx : ctx.expression()) {
+                Expression exprNode = (Expression) visit(exprCtx);
+                ifStmt.addCondition(exprNode);
+            }
+        }
+        if (ctx.LBRACE() != null && ctx.statement() != null) {
+            for (HTMLParser.StatementContext stmtCtx : ctx.statement()) {
+                Statement stmtNode = (Statement) visit(stmtCtx);
+                ifStmt.addIfStatement(stmtNode);
+            }
+        }
+        if (ctx.ELSE() != null) {
+            for (HTMLParser.StatementContext stmtCtx : ctx.statement()) {
+                Statement stmtNode = (Statement) visit(stmtCtx);
+                ifStmt.addElseStatement(stmtNode);
+            }
+        }
+        return ifStmt;
     }
 
 }

@@ -2,7 +2,7 @@ package AST;
 
 import java.util.List;
 
-public class ObjectClass {
+public class ObjectClass extends Statement {
     private String variableName;
     private String className;
     private List<Expression> expressions;
@@ -29,29 +29,37 @@ public class ObjectClass {
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولي: إذا كانت كل الخصائص فارغة، لا نطبع شيئًا
+        boolean expressionsEmpty = (expressions == null || expressions.isEmpty());
+        if (variableName == null && className == null && expressionsEmpty) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("ObjectClass:\n");
-        sb.append(indent).append("  VariableName: ")
-                .append(variableName != null ? variableName : "null").append("\n");
-        sb.append(indent).append("  ClassName: ")
-                .append(className != null ? className : "null").append("\n");
-        sb.append(indent).append("  Expressions:\n");
-        if (expressions != null) {
+        printIndent(indent);
+        System.out.println("ObjectClass {");
+
+        String childIndent = indent + "    ";
+
+        if (variableName != null) {
+            printIndent(childIndent);
+            System.out.println("variableName: " + variableName);
+        }
+
+        if (className != null) {
+            printIndent(childIndent);
+            System.out.println("className: " + className);
+        }
+
+        if (!expressionsEmpty) {
+            printIndent(childIndent);
+            System.out.println("expressions:");
             for (Expression expr : expressions) {
                 if (expr != null) {
-                    sb.append(expr.toString(indent + "    "));
-                } else {
-                    sb.append(indent).append("    null\n");
+                    expr.print(childIndent + "    ");
                 }
             }
-        } else {
-            sb.append(indent).append("    null\n");
         }
-        return sb.toString();
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

@@ -1,26 +1,34 @@
 package AST;
 
-public class HtmlProgram  {
-    private HtmlElement htmlElement;
+import java.util.ArrayList;
+import java.util.List;
 
-    public HtmlElement getHtmlElement() {
-        return htmlElement;
+public class HtmlProgram extends ASTNode {
+    private List<HtmlElement> elements = new ArrayList<>();
+
+    public void addHtmlElement(HtmlElement element) {
+        this.elements.add(element);
     }
-    public void setHtmlElement(HtmlElement htmlElement) {
-        this.htmlElement = htmlElement;
+
+    public List<HtmlElement> getElements() {
+        return elements;
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولي: إذا كانت القائمة فارغة، لا نطبع شيئًا
+        if (elements.isEmpty()) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        if (htmlElement != null) {
-            sb.append(indent).append("htmlElement:").append(htmlElement).append("\n");
+        printIndent(indent);
+        System.out.println("HtmlProgram {");
+
+        for (HtmlElement element : elements) {
+            if (element != null) {
+                element.print(indent + "  ");
+            }
         }
-        return sb.toString();
-    }
 
+        printIndent(indent);
+        System.out.println("}");
+    }
 }

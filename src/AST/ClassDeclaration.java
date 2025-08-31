@@ -1,14 +1,17 @@
 package AST;
 
-public class ClassDeclaration {
+import java.util.ArrayList;
+import java.util.List;
+
+public class ClassDeclaration extends Statement {
     private String className;
     private String extendsClassName; // قد تكون null
-    private Block block;
+    private List<String> implementsList = new ArrayList<>();
+    private List<ClassBody> classBodies = new ArrayList<>();
 
     public String getClassName() {
         return className;
     }
-
     public void setClassName(String className) {
         this.className = className;
     }
@@ -16,35 +19,68 @@ public class ClassDeclaration {
     public String getExtendsClassName() {
         return extendsClassName;
     }
-
     public void setExtendsClassName(String extendsClassName) {
         this.extendsClassName = extendsClassName;
     }
 
-    public Block getBlock() {
-        return block;
+    public List<String> getImplementsList() {
+        return implementsList;
+    }
+    public void addImplement(String implementName) {
+        this.implementsList.add(implementName);
     }
 
-    public void setBlock(Block block) {
-        this.block = block;
+    public List<ClassBody> getClassBodies() {
+        return classBodies;
+    }
+    public void addClassBody(ClassBody body) {
+        this.classBodies.add(body);
     }
 
     @Override
-    public String toString() {
-        return toString("    ");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت كل الخصائص null والقوائم فارغة، لا نطبع شيء
+        boolean hasImplements = implementsList.stream().anyMatch(impl -> impl != null && !impl.isEmpty());
+        boolean hasBodies = classBodies.stream().anyMatch(body -> body != null);
+        if (className == null && extendsClassName == null && !hasImplements && !hasBodies) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        if(className != null){
-            sb.append(indent).append("className: ").append(className).append("\n");
+        printIndent(indent);
+        System.out.println("ClassDeclaration {");
+
+        String childIndent = indent + "    ";
+
+        if (className != null) {
+            printIndent(childIndent);
+            System.out.println("className: " + className);
         }
-        if(extendsClassName != null){
-            sb.append(indent).append("extendsClassName: ").append(extendsClassName).append("\n");
+
+        if (extendsClassName != null) {
+            printIndent(childIndent);
+            System.out.println("extendsClassName: " + extendsClassName);
         }
-        if (block != null) {
-            sb.append(indent).append("block:").append(block).append("\n");
+
+        if (hasImplements) {
+            printIndent(childIndent);
+            System.out.println("implementsList:");
+            for (String impl : implementsList) {
+                if (impl != null && !impl.isEmpty()) {
+                    printIndent(childIndent + "    ");
+                    System.out.println("- " + impl);
+                }
+            }
         }
-        return sb.toString();
+
+        if (hasBodies) {
+            printIndent(childIndent);
+            System.out.println("classBodies:");
+            for (ClassBody body : classBodies) {
+                if (body != null) {
+                    body.print(childIndent + "    ");
+                }
+            }
+        }
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

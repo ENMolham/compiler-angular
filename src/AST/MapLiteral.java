@@ -6,27 +6,28 @@ import java.util.Map;
 public class MapLiteral {
     private Map<String, Object> properties = new LinkedHashMap<>();
 
-    public Map<String, Object> getProperties() {
-        return properties;
-    }
     public void setProperties(Map<String, Object> properties) {
         this.properties = properties;
     }
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("MapLiteral:\n");
-        for (Map.Entry<String, Object> entry : properties.entrySet()) {
-            sb.append("  ").append(entry.getKey()).append(": ");
-            Object value = entry.getValue();
-            if (value == null) {
-                sb.append("null");
-            } else {
-                sb.append(value);
-            }
-            sb.append("\n");
-        }
-        return sb.toString();
-    }
 
+    public void print(String indent) {
+        // تحقق أولي: إذا كانت الخريطة فارغة، لا نطبع شيئًا
+        if (properties.isEmpty()) return;
+
+        System.out.println(indent + "MapLiteral {");
+        String childIndent = indent + "    ";
+        for (Map.Entry<String, Object> entry : properties.entrySet()) {
+            Object value = entry.getValue();
+            if (value != null) {
+                System.out.print(childIndent + entry.getKey() + ": ");
+                if (value instanceof MapLiteral) {
+                    System.out.println();
+                    ((MapLiteral) value).print(childIndent + "    ");
+                } else {
+                    System.out.println(value);
+                }
+            }
+        }
+        System.out.println(indent + "}");
+    }
 }

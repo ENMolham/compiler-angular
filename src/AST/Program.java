@@ -3,25 +3,42 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Program {
+public class Program extends ASTNode {
     private List<Statement> statementArrayList = new ArrayList<>();
 
-    public List<Statement> getStatementArrayList() {
-        return statementArrayList;
-    }
     public void setStatementArrayList(List<Statement> statementArrayList) {
         this.statementArrayList = statementArrayList;
     }
 
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Program{\n");
-        for (Statement stmt : statementArrayList) {
-            sb.append(stmt.toString()).append("\n");
-        }
-        sb.append("}");
-        return sb.toString();
+    public void addStatement(Statement stmt) {
+        if (stmt != null) this.statementArrayList.add(stmt);
     }
 
+    public List<Statement> getStatementArrayList() {
+        return statementArrayList;
+    }
+
+    @Override
+    public void print(String indent) {
+        printIndent(indent);
+        System.out.println("Program {");
+
+        String childIndent = indent + "  ";
+        if (statementArrayList.isEmpty()) {
+            printIndent(childIndent);
+            System.out.println("(empty)");
+        } else {
+            for (Statement stmt : statementArrayList) {
+                if (stmt != null) {
+                    stmt.print(childIndent);
+                } else {
+                    printIndent(childIndent);
+                    System.out.println("null");
+                }
+            }
+        }
+
+        printIndent(indent);
+        System.out.println("}");
+    }
 }

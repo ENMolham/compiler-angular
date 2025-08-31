@@ -3,60 +3,57 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CssRule {
+public class CssRule extends ASTNode {
     private Selector selector;
-    private List<CssProperty> cssProperty = new ArrayList<>();
+    private List<CssProperty> cssProperties = new ArrayList<>();
     private CallFunctios callFunctios;
 
     public Selector getSelector() {
         return selector;
     }
 
-
-    public List<CssProperty> getCssProperty() {
-        return cssProperty;
-    }
-
-    public CallFunctios getCallFunctios() {
-        return callFunctios;
-    }
-
     public void setSelector(Selector selector) {
         this.selector = selector;
     }
 
-    public void setCssProperty(List<CssProperty> cssProperty) {
-        this.cssProperty = cssProperty;
-    }
-
-    public void addCssProperty(CssProperty property) {
-        this.cssProperty.add(property);
+    public void setCssProperties(List<CssProperty> cssProperties) {
+        this.cssProperties = cssProperties;
     }
 
     public void setCallFunctios(CallFunctios callFunctios) {
         this.callFunctios = callFunctios;
     }
 
-
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت جميع الخصائص null والقوائم فارغة، لا نطبع شيئًا
+        boolean hasProperties = cssProperties.stream().anyMatch(prop -> prop != null);
+        if (selector == null && !hasProperties && callFunctios == null) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
+        printIndent(indent);
+        System.out.println("CssRule {");
+
         if (selector != null) {
-            sb.append(indent).append("Selector: ").append(selector).append("\n");
+            printIndent(indent + "  ");
+            System.out.println("Selector:");
+            selector.print(indent + "    ");
         }
-        if (cssProperty != null && !cssProperty.isEmpty()) {
-            sb.append(indent).append("CssProperties:\n");
-            for (CssProperty prop : cssProperty) {
-                sb.append(prop.toString(indent + "    "));
+
+        if (hasProperties) {
+            printIndent(indent + "  ");
+            System.out.println("CssProperties:");
+            for (CssProperty prop : cssProperties) {
+                if (prop != null) prop.print(indent + "    ");
             }
         }
+
         if (callFunctios != null) {
-            sb.append(indent).append("CallFunctios:\n").append(callFunctios.toString(indent + "    ")).append("\n");
+            printIndent(indent + "  ");
+            System.out.println("CallFunctios:");
+            callFunctios.print(indent + "    ");
         }
-        return sb.toString();
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

@@ -1,9 +1,9 @@
 package AST;
 
-public class Attribute {
+public class Attribute extends ASTNode {
     private String name;
     private String value;
-    private String type;
+    private String type; // String, Quoted, PropertyBinding, EventBinding, TwoWayBinding, Colon
 
     public String getName() {
         return name;
@@ -30,14 +30,16 @@ public class Attribute {
     }
 
     @Override
-    public String toString() {
-        return toString("    ");
+    public void print(String indent) {
+        printIndent(indent);
+        System.out.println("Attribute {");
+
+        if (name != null) System.out.println(indent + "  name: " + name);
+        if (value != null) System.out.println(indent + "  value: " + value);
+        if (type != null) System.out.println(indent + "  type: " + type);
+
+        printIndent(indent);
+        System.out.println("}");
     }
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("name: ").append(name).append("\n");
-        sb.append(indent).append("value: ").append(value).append("\n");
-        sb.append(indent).append("type: ").append(type).append("\n");
-        return sb.toString();
-    }
+
 }

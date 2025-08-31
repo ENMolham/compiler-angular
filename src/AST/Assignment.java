@@ -3,17 +3,17 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Assignment {
-    private String target;
-    private Expression expression;
-    private List<Any_type> any_typeArrayList = new ArrayList<>();
+public class Assignment extends Statement {
+    private List<String> targets = new ArrayList<>(); // قائمة الـ identifiers
+    private Expression expression;                    // للـ assignmentExpressionLabel
+    private List<Any_type> anyTypes = new ArrayList<>(); // للـ assignmentAnyTypeLabel
 
-    public String getTarget() {
-        return target;
+    public List<String> getTargets() {
+        return targets;
     }
 
-    public void setTarget(String target) {
-        this.target = target;
+    public void addTarget(String target) {
+        this.targets.add(target);
     }
 
     public Expression getExpression() {
@@ -24,36 +24,36 @@ public class Assignment {
         this.expression = expression;
     }
 
-    public List<Any_type> getAny_typeArrayList() {
-        return any_typeArrayList;
+    public List<Any_type> getAnyTypes() {
+        return anyTypes;
     }
 
-    public void setAny_typeArrayList(List<Any_type> any_typeArrayList) {
-        this.any_typeArrayList = any_typeArrayList;
+    public void setAnyTypes(List<Any_type> anyTypes) {
+        this.anyTypes = anyTypes;
     }
 
     @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        toStringHelper(sb, "");
-        return sb.toString();
-    }
-    private void toStringHelper(StringBuilder sb, String indent) {
-        sb.append(indent).append("Assignment:\n");
-        sb.append(indent).append("  target: ").append(target).append("\n");
-        sb.append(indent).append("  expression:\n");
-        if (expression != null) {
-            sb.append(expression.toString(indent + "    "));
-        } else {
-            sb.append(indent).append("    null\n");
+    public void print(String indent) {
+        printIndent(indent);
+        System.out.println("Assignment:");
+        if (!targets.isEmpty()) {
+            printIndent(indent + "  ");
+            System.out.println("Targets: " + String.join(", ", targets));
         }
-        sb.append(indent).append("  any_typeArrayList:\n");
-        for (Any_type any : any_typeArrayList) {
-            if (any != null) {
-                sb.append(any);
-            } else {
-                sb.append(indent).append("    null\n");
+        if (expression != null) {
+            printIndent(indent + "  ");
+            System.out.println("Expression:");
+            expression.print(indent + "    ");
+        }
+        if (anyTypes != null && !anyTypes.isEmpty()) {
+            printIndent(indent + "  ");
+            System.out.println("AnyTypes:");
+            for (Any_type any : anyTypes) {
+                if (any != null) {
+                    any.print(indent + "    ");
+                }
             }
         }
     }
+
 }

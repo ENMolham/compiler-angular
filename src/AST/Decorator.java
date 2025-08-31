@@ -1,58 +1,51 @@
 package AST;
 
-public class Decorator {
+public class Decorator extends ASTNode { // أو extends Statement إذا كان Statement يرث ASTNode
     private Type type;
     private String decoratorName;
     private String targetName;
     private String className;
 
-    public Type getType() {
-        return type;
-    }
-    public void setType(Type type) {
-        this.type = type;
-    }
+    // getters و setters
+    public Type getType() { return type; }
+    public void setType(Type type) { this.type = type; }
 
-    public String getDecoratorName() {
-        return decoratorName;
-    }
-    public void setDecoratorName(String decoratorName) {
-        this.decoratorName = decoratorName;
-    }
+    public String getDecoratorName() { return decoratorName; }
+    public void setDecoratorName(String decoratorName) { this.decoratorName = decoratorName; }
 
-    public String getTargetName() {
-        return targetName;
-    }
-    public void setTargetName(String targetName) {
-        this.targetName = targetName;
-    }
+    public String getTargetName() { return targetName; }
+    public void setTargetName(String targetName) { this.targetName = targetName; }
 
-    public String getClassName() {
-        return className;
-    }
-    public void setClassName(String className) {
-        this.className = className;
-    }
+    public String getClassName() { return className; }
+    public void setClassName(String className) { this.className = className; }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت جميع الخصائص null، لا نطبع شيئًا
+        if (type == null && decoratorName == null && targetName == null && className == null) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
+        printIndent(indent);
+        System.out.println("Decorator {");
+
         if (type != null) {
-            sb.append(indent).append("Type: ").append(type).append("\n");
+            printIndent(indent + "  ");
+            System.out.println("Type:");
+            type.print(indent + "    ");
         }
-        if (type != null) {
-            sb.append(indent).append("DecoratorName: ").append(decoratorName).append("\n");
+        if (decoratorName != null) {
+            printIndent(indent + "  ");
+            System.out.println("DecoratorName: " + decoratorName);
         }
-        if (type != null) {
-            sb.append(indent).append("TargetName: ").append(targetName).append("\n");
+        if (targetName != null) {
+            printIndent(indent + "  ");
+            System.out.println("TargetName: " + targetName);
         }
-        if (type != null) {
-            sb.append(indent).append("ClassName: ").append(className).append("\n");
+        if (className != null) {
+            printIndent(indent + "  ");
+            System.out.println("ClassName: " + className);
         }
-        return sb.toString();
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

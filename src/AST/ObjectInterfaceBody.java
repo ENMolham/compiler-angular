@@ -3,8 +3,8 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ObjectInterfaceBody {
-    public static class Property {
+public class ObjectInterfaceBody extends ASTNode {
+    public static class Property extends ASTNode {
         private final String key;
         private final String value;
 
@@ -12,42 +12,29 @@ public class ObjectInterfaceBody {
             this.key = key;
             this.value = value;
         }
-        public String getKey() {
-            return key;
-        }
-        public String getValue() {
-            return value;
-        }
+
+        public String getKey() { return key; }
+        public String getValue() { return value; }
 
         @Override
-        public String toString() {
-            return key + ": " + value;
+        public void print(String indent) {
+            System.out.println(indent + key + ": " + value);
         }
     }
 
     private final List<Property> properties = new ArrayList<>();
 
-    public List<Property> getProperties() {
-        return properties;
-    }
     public void addProperty(Property property) {
-        properties.add(property);
-    }
-
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        if (properties.isEmpty()) {
-            sb.append(indent).append("No properties\n");
-        } else {
-            for (Property prop : properties) {
-                sb.append(indent).append("- ").append(prop.toString()).append("\n");
-            }
-        }
-        return sb.toString();
+        if (property != null) properties.add(property);
     }
 
     @Override
-    public String toString() {
-        return toString("");
+    public void print(String indent) {
+        // لا تطبع شيئًا إذا كانت القائمة فارغة
+        if (properties.isEmpty()) return;
+
+        for (Property prop : properties) {
+            prop.print(indent + "  ");
+        }
     }
 }

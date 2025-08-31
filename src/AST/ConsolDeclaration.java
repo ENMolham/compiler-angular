@@ -3,32 +3,40 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ConsolDeclaration {
-    private final List<Expression> expressions = new ArrayList<>();
+public class ConsolDeclaration extends Statement {
+    private String methodName; // LOG أو expression
+    private final List<Expression> arguments = new ArrayList<>();
 
-    public List<Expression> getExpressions() {
-        return expressions;
+    public void setMethodName(String methodName) {
+        this.methodName = methodName;
     }
 
-    public void addExpression(Expression expression) {
-        this.expressions.add(expression);
+    public void addArgument(Expression expr) {
+        this.arguments.add(expr);
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت كل الخصائص null والقائمة فارغة، لا نطبع شيئًا
+        boolean hasArguments = arguments.stream().anyMatch(arg -> arg != null);
+        if (methodName == null && !hasArguments) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("ConsolDeclaration:\n");
-        for (Expression expr : expressions) {
-            if (expr != null) {
-                sb.append(expr.toString(indent + "  "));
-            } else {
-                sb.append(indent).append("  null\n");
+        printIndent(indent);
+        System.out.println("ConsolDeclaration:");
+
+        if (methodName != null) {
+            printIndent(indent + "  ");
+            System.out.println("Method: " + methodName);
+        }
+
+        if (hasArguments) {
+            printIndent(indent + "  ");
+            System.out.println("Arguments:");
+            for (Expression arg : arguments) {
+                if (arg != null) {
+                    arg.print(indent + "    ");
+                }
             }
         }
-        return sb.toString();
     }
 }

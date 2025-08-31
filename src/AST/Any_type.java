@@ -3,7 +3,7 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Any_type {
+public class Any_type extends ASTNode {
     private List<Product> productArrayList = new ArrayList<>();
     private String rawValue;
 
@@ -24,22 +24,22 @@ public class Any_type {
     }
 
     @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        toStringHelper(sb, "");
-        return sb.toString();
-    }
-
-    private void toStringHelper(StringBuilder sb, String indent) {
-        sb.append(indent).append("Any_type:\n");
-        sb.append(indent).append("  rawValue: ").append(rawValue).append("\n");
-        sb.append(indent).append("  productArrayList:\n");
-        for (Product product : productArrayList) {
-            if (product != null) {
-                sb.append(product.toString(indent + "    "));
-            } else {
-                sb.append(indent).append("    null\n");
+    public void print(String indent) {
+        printIndent(indent);
+        System.out.println("Any_type:");
+        if (rawValue != null) {
+            printIndent(indent + "  ");
+            System.out.println("RawValue: " + rawValue);
+        }
+        if (productArrayList != null && !productArrayList.isEmpty()) {
+            printIndent(indent + "  ");
+            System.out.println("ProductArrayList:");
+            for (Product product : productArrayList) {
+                if (product != null) {
+                    product.print(indent + "    ");
+                }
             }
         }
     }
+
 }

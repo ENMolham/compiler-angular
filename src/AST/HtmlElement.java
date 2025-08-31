@@ -1,62 +1,65 @@
 package AST;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class HtmlElement  {
+public class HtmlElement extends ASTNode {
     private String tagName;
     private final List<Attribute> attributes = new ArrayList<>();
     private final List<NgDirective> ngDirectives = new ArrayList<>();
-    private final List<Object> children = new ArrayList<>();
-    public String getTagName() {
-        return tagName;
-    }
+    private final List<ASTNode> children = new ArrayList<>(); // htmlElement أو htmlContent
+
     public void setTagName(String tagName) {
         this.tagName = tagName;
     }
-    public List<Attribute> getAttributes() {
-        return attributes;
+    public void addAttribute(Attribute attr) {
+        this.attributes.add(attr);
     }
-    public List<NgDirective> getNgDirectives() {
-        return ngDirectives;
+    public void addNgDirective(NgDirective dir) {
+        this.ngDirectives.add(dir);
     }
-    public List<Object> getChildren() {
-        return children;
+    public void addChild(ASTNode child) {
+        this.children.add(child);
     }
+
     @Override
-    public String toString() {
-        return toString("    ");
-    }
+    public void print(String indent) {
+        // تحقق أولي: إذا كان كل شيء فارغ أو null، لا نطبع شيئًا
+        if (tagName == null && attributes.isEmpty() && ngDirectives.isEmpty() && children.isEmpty()) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("tagName='").append(tagName).append("'\n");
+        printIndent(indent);
+        System.out.println("HtmlElement {");
+
+        if (tagName != null) {
+            printIndent(indent + "  ");
+            System.out.println("tagName: " + tagName);
+        }
+
         if (!attributes.isEmpty()) {
-            sb.append(indent).append("attributes=[\n");
+            printIndent(indent + "  ");
+            System.out.println("attributes:");
             for (Attribute attr : attributes) {
-                sb.append(indent).append(attr.toString().replaceAll("(?m)^", "    ")).append(",\n");
+                attr.print(indent + "    ");
             }
-            sb.append(indent).append("]\n");
         }
+
         if (!ngDirectives.isEmpty()) {
-            sb.append(indent).append("ngDirectives=[\n");
+            printIndent(indent + "  ");
+            System.out.println("ngDirectives:");
             for (NgDirective dir : ngDirectives) {
-                sb.append(indent).append(dir.toString().replaceAll("(?m)^", "    ")).append("\n");
+                dir.print(indent + "    ");
             }
-            sb.append(indent).append("]\n");
         }
+
         if (!children.isEmpty()) {
-            sb.append(indent).append("children=[\n");
-            for (Object child : children) {
-                if (child != null) {
-                    sb.append(indent).append(child.toString().replaceAll("(?m)^", "    ")).append("\n");
-                }
+            printIndent(indent + "  ");
+            System.out.println("children:");
+            for (ASTNode child : children) {
+                child.print(indent + "    ");
             }
-            sb.append(indent).append("]\n");
         }
 
-        sb.append(indent).append("}");
-        return sb.toString();
+        printIndent(indent);
+        System.out.println("}");
     }
-
-
 }

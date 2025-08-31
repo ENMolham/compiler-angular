@@ -3,30 +3,29 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CssProgram {
-    private List<CssRule> cssRuleArrayList = new ArrayList<>();
+public class CssProgram extends Statement {
+    private List<CssRule> cssRules = new ArrayList<>();
 
-    public List<CssRule> getCssRuleArrayList() {
-        return cssRuleArrayList;
+    public void setCssRules(List<CssRule> cssRules) {
+        this.cssRules = cssRules;
     }
 
-    public void setCssRuleArrayList(List<CssRule> cssRuleArrayList) {
-        this.cssRuleArrayList = cssRuleArrayList;
+    public List<CssRule> getCssRules() {
+        return cssRules;
     }
 
     @Override
-    public String toString() {
-        return toString("    ");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت القائمة فارغة أو كل العناصر null، لا نطبع شيئًا
+        boolean hasRules = cssRules.stream().anyMatch(rule -> rule != null);
+        if (!hasRules) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        for (CssRule rule : cssRuleArrayList) {
+        printIndent(indent);
+        System.out.println("CssProgram:");
+        for (CssRule rule : cssRules) {
             if (rule != null) {
-                sb.append(indent).append("CssRule:\n");
-                sb.append(rule.toString(indent + "  "));
+                rule.print(indent + "  "); // التدرج لكل CssRule
             }
         }
-        return sb.toString();
     }
 }

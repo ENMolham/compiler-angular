@@ -3,24 +3,37 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ObjectLiteral {
+public class ObjectLiteral extends ASTNode {
     private List<ObjectProperty> objectProperties = new ArrayList<>();
 
     public List<ObjectProperty> getObjectProperties() {
         return objectProperties;
     }
+
     public void setObjectProperties(List<ObjectProperty> objectProperties) {
         this.objectProperties = objectProperties;
     }
 
     @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("ObjectLiteral {\n");
+    public void print(String indent) {
+        // إذا كانت القائمة فارغة أو جميع العناصر null لا تطبع شيء
+        boolean hasNonNull = false;
         for (ObjectProperty prop : objectProperties) {
-            sb.append("  ").append(prop).append("\n");
+            if (prop != null) {
+                hasNonNull = true;
+                break;
+            }
         }
-        sb.append("}");
-        return sb.toString();
+        if (!hasNonNull) return;
+
+        printIndent(indent);
+        System.out.println("ObjectLiteral {");
+        for (ObjectProperty prop : objectProperties) {
+            if (prop != null) {
+                prop.print(indent + "  ");
+            }
+        }
+        printIndent(indent);
+        System.out.println("}");
     }
 }

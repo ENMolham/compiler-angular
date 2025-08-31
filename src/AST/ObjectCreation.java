@@ -3,57 +3,52 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ObjectCreation {
+public class ObjectCreation extends Statement {
     private String variableName;
     private String className;
-    private List<Expression> arguments = new ArrayList<>();
+    private final List<Expression> arguments = new ArrayList<>();
 
-    public String getVariableName() {
-        return variableName;
-    }
-    public void setVariableName(String variableName) {
-        this.variableName = variableName;
-    }
+    public String getVariableName() { return variableName; }
+    public void setVariableName(String variableName) { this.variableName = variableName; }
 
-    public String getClassName() {
-        return className;
-    }
-    public void setClassName(String className) {
-        this.className = className;
-    }
+    public String getClassName() { return className; }
+    public void setClassName(String className) { this.className = className; }
 
-    public List<Expression> getArguments() {
-        return arguments;
-    }
+    public List<Expression> getArguments() { return arguments; }
     public void setArguments(List<Expression> arguments) {
-        this.arguments = arguments;
+        this.arguments.clear();
+        if (arguments != null) this.arguments.addAll(arguments);
+    }
+    public void addArgument(Expression expr) {
+        if (expr != null) this.arguments.add(expr);
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولي: إذا كانت كل الخصائص null والقائمة فارغة، لا نطبع شيئًا
+        if (variableName == null && className == null && arguments.isEmpty()) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("ObjectCreation:\n");
-        sb.append(indent).append("  VariableName: ")
-                .append(variableName != null ? variableName : "null").append("\n");
-        sb.append(indent).append("  ClassName: ")
-                .append(className != null ? className : "null").append("\n");
+        printIndent(indent);
+        System.out.println("ObjectCreation:");
 
-        sb.append(indent).append("  Arguments:\n");
-        if (arguments != null) {
+        if (variableName != null) {
+            printIndent(indent + "  ");
+            System.out.println("VariableName: " + variableName);
+        }
+
+        if (className != null) {
+            printIndent(indent + "  ");
+            System.out.println("ClassName: " + className);
+        }
+
+        if (!arguments.isEmpty()) {
+            printIndent(indent + "  ");
+            System.out.println("Arguments:");
             for (Expression expr : arguments) {
                 if (expr != null) {
-                    sb.append(expr.toString(indent + "    "));
-                } else {
-                    sb.append(indent).append("    null\n");
+                    expr.print(indent + "    ");
                 }
             }
-        } else {
-            sb.append(indent).append("    null\n");
         }
-        return sb.toString();
     }
 }

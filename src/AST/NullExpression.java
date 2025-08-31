@@ -1,0 +1,9 @@
+package AST;
+
+public class NullExpression extends Expression {
+    @Override
+    public void print(String indent) {
+        printIndent(indent);
+        System.out.println("Null");
+    }
+}

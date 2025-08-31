@@ -1,10 +1,11 @@
 package AST;
+
 import java.util.List;
 
-public class Type {
-    private String name;
-    private Type innerType;
-    private List<Type> tupleTypes;
+public class Type extends ASTNode {
+    private String name;             // NUMBER, STRING, BOOLEAN, VOID, IDENTIFIER, ANY, ENUM
+    private Type innerType;          // للـ array generic أو number[]
+    private List<Type> tupleTypes;   // للـ tuple types
 
     public String getName() {
         return name;
@@ -28,24 +29,27 @@ public class Type {
     }
 
     @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Type{name='").append(name).append('\'');
+    public void print(String indent) {
+        if (name == null && innerType == null && (tupleTypes == null || tupleTypes.isEmpty())) {
+            return; // Silent إذا مافي أي معلومات
+        }
+
+        printIndent(indent);
+        System.out.println("Type: " + (name != null ? name : "(anonymous)"));
 
         if (innerType != null) {
-            sb.append(", innerType=").append(innerType.toString());
+            printIndent(indent + "  ");
+            System.out.println("InnerType:");
+            innerType.print(indent + "    ");
         }
 
         if (tupleTypes != null && !tupleTypes.isEmpty()) {
-            sb.append(", tupleTypes=[");
-            for (int i = 0; i < tupleTypes.size(); i++) {
-                sb.append(tupleTypes.get(i).toString());
-                if (i < tupleTypes.size() - 1) sb.append(", ");
+            printIndent(indent + "  ");
+            System.out.println("TupleTypes:");
+            for (Type t : tupleTypes) {
+                t.print(indent + "    ");
             }
-            sb.append("]");
         }
-        sb.append('}');
-        return sb.toString();
     }
 
 }

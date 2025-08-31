@@ -1,6 +1,6 @@
 package AST;
 
-public class CssProperty {
+public class CssProperty extends ASTNode {
     private String name;
     private String value;
 
@@ -21,12 +21,21 @@ public class CssProperty {
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // إذا كانت جميع الخصائص null، لا نطبع شيئًا
+        if (name == null && value == null) return;
 
-    public String toString(String indent) {
-        return indent + "CssProperty: " + (name != null ? name : "null") +
-                " = " + (value != null ? value : "null") + "\n";
+        printIndent(indent);
+        System.out.println("CssProperty:");
+
+        if (name != null) {
+            printIndent(indent + "  ");
+            System.out.println("Name: " + name);
+        }
+
+        if (value != null) {
+            printIndent(indent + "  ");
+            System.out.println("Value: " + value);
+        }
     }
 }

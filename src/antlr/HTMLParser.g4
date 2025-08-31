@@ -6,257 +6,288 @@ parser grammar HTMLParser;
 options { tokenVocab=HTMLLexer; }
 
 program
-    : (statement+)? EOF                        #ProgramRoot
+    : (statement+)? EOF
     ;
 
 // ==========================================
 // القسم: جميع أنواع الجمل في البرنامج
 // ==========================================
 statement
-     : declaration
-        | htmlProgram
-        | cssProgram
-        | variableDeclaration
-        | importModelDeclaration
-        | exportModelDeclaration
-        | functionDeclaration
-        | classDeclaration
-        | interfaceDeclaration
-        | objectCreation
-        | enumDeclaration
-        | consolDeclaration
-        | expressionStatement
-        | returnStatement
-        | throwStatement
-        | objectClass
-        | objectInterface
-        | callFunctios
-        | assignment
-        | emitStatement
-        | thisStatement
+     : declaration                                       #DeclarationStat
+        | htmlProgram                                    #HtmlProgramStat
+        | cssProgram                                     #CssProgramStat
+        | variableDeclaration                            #VariableDeclarationStat
+        | importModelDeclaration                         #ImportModelDeclarationStat
+        | exportModelDeclaration                         #ExportModelDeclarationStat
+        | functionDeclaration                            #FunctionDeclarationStat
+        | classDeclaration                               #ClassDeclarationStat
+        | interfaceDeclaration                           #InterfaceDeclarationStat
+        | objectCreation                                 #ObjectCreationStat
+        | enumDeclaration                                #EnumDeclarationStat
+        | consolDeclaration                              #ConsolDeclarationStat
+        | expressionStatement                            #ExpressionStatementStat
+        | returnStatement                                #ReturnStatementStat
+        | throwStatement                                 #ThrowStatementStat
+        | objectClass                                    #ObjectClassStat
+        | objectInterface                                #ObjectInterfaceStat
+        | callFunctios                                   #CallFunctiosStat
+        | assignment                                     #AssignmentStat
+        | emitStatement                                  #EmitStatementStat
+        | thisStatement                                  #ThisStatementStat
+        | ifStatement                                    #IfStatementStat
         ;
 
 // ==========================================
 // القسم: تعريفات Angular
 // ==========================================
 declaration
-   : serviceDeclaration
-   | componentDeclaration
+   : serviceDeclaration      #ServiceDeclarationStat
+   | componentDeclaration    #ComponentDeclarationStat
    ;
 
 
 componentDeclaration
-   : DECORATOR COMPONENT LPAREN LBRACE componentBody* RBRACE RPAREN  #Componentdefinition
+   : DECORATOR COMPONENT LPAREN LBRACE componentBody* RBRACE RPAREN   #componentDeclarationLabel
    ;
 
 componentBody
-   : SELECTOR COLON STRING_CONTENT COMMA?                                   #SelectorProp
-   | TEMPLATE COLON BACKTICK htmlProgram BACKTICK COMMA?                   #InlineTemplateProp
-   | TEMPLATE_URL COLON STRING_CONTENT COMMA?                              #TemplateUrlProp
-   | STYLE_URLS COLON arrayLiteral COMMA?                                  #StyleUrlsProp
-   | STYLES COLON LBRACKET BACKTICK (cssProgram)* BACKTICK RBRACKET COMMA? #StylesProp
-   | IMPORTS COLON LBRACKET (IDENTIFIER COMMA?)* RBRACKET COMMA?           #ImportsProp
-   | STANDALONE COLON (TRUE | FALSE) COMMA?                                #StandaloneProp
+   : SELECTOR COLON STRING_CONTENT COMMA?   #selectorLabel
+   | TEMPLATE COLON BACKTICK htmlProgram BACKTICK COMMA?   #templateLabel
+   | TEMPLATE_URL COLON STRING_CONTENT COMMA?   #templateUrlLabel
+   | STYLE_URLS COLON arrayLiteral COMMA?   #styleUrlsLabel
+   | STYLES COLON LBRACKET BACKTICK (cssProgram)* BACKTICK RBRACKET COMMA?   #stylesLabel
+   | IMPORTS COLON LBRACKET (IDENTIFIER COMMA?)* RBRACKET COMMA?   #importsLabel
+   | STANDALONE COLON (TRUE | FALSE) COMMA?   #standaloneLabel
    ;
 serviceDeclaration
-   : DECORATOR INJECTABLE LPAREN LBRACE PROVIDED_IN COLON STRING_CONTENT RBRACE RPAREN  #InjectableDefinition
+   : DECORATOR INJECTABLE LPAREN LBRACE PROVIDED_IN COLON STRING_CONTENT RBRACE RPAREN   #serviceDeclarationLabel
    ;
 
 // ==========================================
 // القسم: HTML
 // ==========================================
 htmlProgram
-   : HTML_OPEN_TAG (htmlElement)* HTML_CLOSE_TAG        #Htmlblock
-   | htmlElement                                        #Htmlelement
+   : HTML_OPEN_TAG (htmlElement)* HTML_CLOSE_TAG   #htmlProgramFull
+   | htmlElement  #htmlProgramElement
    ;
 
 
 htmlElement
-   : OPEN_TAG HTML_ELEMENT (attribute | ngDirective)* SLASH CLOUSE_TAG                          #SelfClosingHtml
-   | OPEN_TAG HTML_ELEMENT (attribute | ngDirective)* CLOUSE_TAG                                #OpenTagOnlyHtml
-   | OPEN_TAG HTML_ELEMENT (attribute | ngDirective)* CLOUSE_TAG (htmlElement | htmlContent)* TAG_OPEN_SLASH HTML_ELEMENT CLOUSE_TAG #NestedHtml
+   : OPEN_TAG HTML_ELEMENT (attribute | ngDirective)* SLASH? CLOUSE_TAG   #htmlElementSelfClosing
+   | OPEN_TAG HTML_ELEMENT (attribute | ngDirective)* CLOUSE_TAG (htmlElement | htmlContent)* TAG_OPEN_SLASH HTML_ELEMENT CLOUSE_TAG   #htmlElementWithChildren
    ;
 
 htmlContent
-   : INTERPOLATION ((DASH | COLON) INTERPOLATION)*       #InterpolationContent
-   | STRING_CONTENT                                      #StringContent
-   | IDENTIFIER                                          #IdentifierContent
-   | IDENTIFIER COLON                                    #ColonIdentifierContent
+   : INTERPOLATION ((DASH | COLON) INTERPOLATION)*   #htmlContentInterpolation
+   | STRING_CONTENT   #htmlContentString
+   | IDENTIFIER   #htmlContentIdentifier
+   | IDENTIFIER COLON   #htmlContentIdentifierColon
    ;
 
 attribute
-   : (IDENTIFIER | CLASS) ASSIGN STRING_CONTENT           #SimpleAttribute
-   | IDENTIFIER ASSIGN QUOTE .*? QUOTE                    #QuotedAttribute
-   | LBRACKET IDENTIFIER RBRACKET ASSIGN STRING_CONTENT   #BoundAttribute
-   | LPAREN IDENTIFIER RPAREN ASSIGN STRING_CONTENT       #EventAttribute
-   | IDENTIFIER COLON                                     #ColonOnlyAttribute
+   : (IDENTIFIER | CLASS) ASSIGN STRING_CONTENT   #attributeString
+   | IDENTIFIER ASSIGN QUOTE .*? QUOTE   #attributeQuoted
+   | LBRACKET IDENTIFIER RBRACKET ASSIGN STRING_CONTENT   #attributePropertyBinding
+   | LPAREN IDENTIFIER RPAREN ASSIGN STRING_CONTENT    #attributeEventBinding
+   | LBRACKET LPAREN IDENTIFIER RPAREN RBRACKET ASSIGN STRING_CONTENT   #attributeTwoWayBinding
+   | IDENTIFIER COLON   #attributeColon
    ;
 
 // ==========================================
 // القسم: CSS
 // ==========================================
 cssProgram
-   : STYLE_OPEN_TAG (cssRule)* STYLE_CLOSE_TAG            #CssBlockWithTag
-   | cssRule+                                             #CssMultipleRules
+   : STYLE_OPEN_TAG (cssRule)* STYLE_CLOSE_TAG   #cssProgramFull
+   | cssRule+   #cssProgramRulesOnly
    ;
 
 
 cssRule
-   : selector HTML_ELEMENT? LBRACE (cssProperty COLON (VALUE* (callFunctios)? | cssProperty VALUE?) SEMICOLON?)* RBRACE #CssBasicRule
-   | selector COLON IDENTIFIER LBRACE (CSS_PROPERTY COLON (VALUE | CSS_PROPERTY VALUE? | VALUE LPAREN VALUE RPAREN) SEMICOLON)* RBRACE #CssNestedRule
+   : selector HTML_ELEMENT? LBRACE (cssProperty)* RBRACE    #cssRuleStandard
+   | selector COLON IDENTIFIER LBRACE (cssProperty)* RBRACE   #cssRulePseudo
    ;
 
 
 cssProperty
-   : CSS_PROPERTY                                         #CssPropertyName
+   : CSS_PROPERTY COLON (VALUE* (callFunctios)? |VALUE | CSS_PROPERTY VALUE? | VALUE LPAREN VALUE RPAREN | CSS_PROPERTY VALUE?) SEMICOLON?   #cssPropertyLabel
    ;
 
 selector
-   : DOT (IDENTIFIER | HTML_ELEMENT | LOG | AS)           #DotSelector
-   | HASH IDENTIFIER                                      #HashSelector
-   | IDENTIFIER                                           #SimpleSelector
+   : simpleSelector (COMMA simpleSelector)*   #selectorCssLabel
    ;
+
+simpleSelector
+   : DOT (IDENTIFIER | HTML_ELEMENT | LOG | AS)   #simpleSelectorClass
+   | HASH IDENTIFIER   #simpleSelectorId
+   | IDENTIFIER   #simpleSelectorIdentifier
+   | HTML_ELEMENT   #simpleSelectorElement
+   | LOG   #simpleSelectorLog
+   | AS   #simpleSelectorAs
+   ;
+
 
 // ==========================================
 // القسم: الاستيراد والتصدير
 // ==========================================
  importModelDeclaration
-    : IMPORT LBRACE (IDENTIFIER | COMPONENT | INJECTABLE) RBRACE FROM STRING_CONTENT SEMICOLON  #ImportModel
+    : IMPORT LBRACE (IDENTIFIER | COMPONENT | INJECTABLE) (COMMA(IDENTIFIER | COMPONENT | INJECTABLE))? RBRACE FROM STRING_CONTENT SEMICOLON #importModelLabel
     ;
 
 exportModelDeclaration
-   : EXPORT (CLASS | FUNCTION | CONST | INTERFACE | ENUM) IDENTIFIER (ASSIGN expression)? SEMICOLON  #ExportSimple
-   | EXPORT classDeclaration                                    #ExportClass
+   : EXPORT (CLASS | FUNCTION | CONST | INTERFACE | ENUM) IDENTIFIER (COLON IDENTIFIER )? (ASSIGN expression)? SEMICOLON   #exportModelSimpleLabel
+   | EXPORT classDeclaration   #exportModelClassLabel
    ;
 
 // ==========================================
 // القسم: التعاريف العامة
 // ==========================================
 variableDeclaration
-   : (LET | PUBLIC | PRIVATE | PROTECTED | CONST)? IDENTIFIER COLON type? (ASSIGN? (VALUE | TRUE | FALSE | STRING_CONTENT | arrayLiteral | tupleLiteral | enumValue | typeAssertion))? (SEMICOLON | COMMA)? #VariableTyped
-   | IDENTIFIER ASSIGN arrayLiteral SEMICOLON                  #VariableArrayAssignment
-   | IDENTIFIER COLON (SDOLAR LBRACE THIS DOT IDENTIFIER RBRACE) #VariableThisBinding
-   | decorator                                                 #VariableDecorator
+   : (LET | PUBLIC | PRIVATE | PROTECTED | CONST)? IDENTIFIER COLON? type? (ASSIGN? expression)? (SEMICOLON | COMMA)?    #variableDeclarationBasic
+   | IDENTIFIER ASSIGN arrayLiteral SEMICOLON   #variableDeclarationArray
+   | IDENTIFIER COLON (SDOLAR LBRACE THIS DOT IDENTIFIER RBRACE)   #variableDeclarationSDoLar
+   | decorator   #variableDeclarationDecorator
    ;
 decorator
-   : DECORATOR IDENTIFIER LPAREN RPAREN IDENTIFIER ASSIGN NEW IDENTIFIER OPEN_TAG type CLOUSE_TAG LPAREN RPAREN SEMICOLON #DecoratorDefinition
+   : DECORATOR IDENTIFIER LPAREN RPAREN IDENTIFIER ASSIGN NEW IDENTIFIER OPEN_TAG type CLOUSE_TAG LPAREN RPAREN SEMICOLON   #decoratorFull
    ;
 
 typeAssertion
-   : LPAREN (IDENTIFIER AS type | OPEN_TAG type CLOUSE_TAG IDENTIFIER) RPAREN DOT IDENTIFIER #TypeAssertionExpr
+   : LPAREN (IDENTIFIER AS type | OPEN_TAG type CLOUSE_TAG IDENTIFIER) RPAREN DOT IDENTIFIER    #typeAssertionLabel
    ;
 // ==========================================
 // القسم: التعداد (Enum)
 // ==========================================
 enumDeclaration
-   : ENUM IDENTIFIER LBRACE enumeratorList RBRACE           #EnumDef
+   : ENUM IDENTIFIER LBRACE enumeratorList RBRACE   #enumDeclarationLabel
    ;
 enumeratorList
-   : IDENTIFIER (COMMA IDENTIFIER)*                         #EnumValues
+   : IDENTIFIER (COMMA IDENTIFIER)*   #enumeratorListLabel
    ;
 
 enumValue
-   : IDENTIFIER DOT IDENTIFIER                              #EnumValueRef
+   : IDENTIFIER DOT IDENTIFIER   #enumValueLabel
    ;
 // ==========================================
 // القسم: الكلاسات
 // ==========================================
 classDeclaration
-   : CLASS IDENTIFIER (EXTENDS IDENTIFIER)? block           #ClassDef
+   : CLASS IDENTIFIER (EXTENDS IDENTIFIER)? (IMPLEMENTS IDENTIFIER (COMMA IDENTIFIER)*)? LBRACE classBody* RBRACE   #classDeclarationLabel
    ;
 
+classBody
+   : variableDeclaration   #classBodyVariable
+   | functionDeclaration   #classBodyFunction
+   | constructorDeclaration   #classBodyConstructor
+   ;
+
+
+
 objectClass
-   : LET IDENTIFIER ASSIGN NEW IDENTIFIER LPAREN (expression (COMMA expression)*)? RPAREN SEMICOLON  #ObjectClassInstance
+   : LET IDENTIFIER ASSIGN NEW IDENTIFIER LPAREN (expression (COMMA expression)*)? RPAREN SEMICOLON   #objectClassLabel
    ;
 
 // ==========================================
 // القسم: الواجهات
 // ==========================================
 interfaceDeclaration
-   : INTERFACE IDENTIFIER block                             #InterfaceDef
+   : INTERFACE IDENTIFIER block   #interfaceDeclarationLabel
    ;
 
 objectInterface
-   : LET IDENTIFIER COLON IDENTIFIER ASSIGN LBRACE objectInterfaceBody RBRACE SEMICOLON #ObjectInterfaceInit
+   : LET IDENTIFIER COLON IDENTIFIER ASSIGN LBRACE objectInterfaceBody RBRACE SEMICOLON   #objectInterfaceLabel
    ;
 
 objectInterfaceBody
-   : IDENTIFIER COLON (VALUE | TRUE | FALSE) (COMMA IDENTIFIER COLON (VALUE | TRUE | FALSE))* #ObjectInterfaceProps
+   : IDENTIFIER COLON (VALUE | TRUE | FALSE) (COMMA IDENTIFIER COLON (VALUE | TRUE | FALSE))*   #objectInterfaceBodyLabel
    ;
 // ==========================================
 // القسم: الدوال
 // ==========================================
 
 functionDeclaration
-   : FUNCTION IDENTIFIER LPAREN parameterList? RPAREN (COLON type)? block                                 #FunctionFull
-   | IDENTIFIER ASSIGN FUNCTION? LPAREN parameterList? RPAREN ARROW? (type)? (ARROW expression | block) SEMICOLON? #FunctionArrow
-   | IDENTIFIER LPAREN parameterList? RPAREN block                                                        #FunctionShorthand
+   : FUNCTION IDENTIFIER LPAREN parameterList? RPAREN (COLON type)? block   #functionDeclarationLabel
+   | IDENTIFIER (DOT IDENTIFIER)? ASSIGN? FUNCTION? LPAREN parameterList? RPAREN ARROW? (type)? (ARROW expression | block)? SEMICOLON?   #functionDeclarationArrowOrAssign
+   | IDENTIFIER LPAREN parameterList? RPAREN (block | DOT expression)   #functionCallOrBlock
    ;
 
 parameterList
-   : (variableDeclaration) (COMMA variableDeclaration)*   #ParamVars
-   | IDENTIFIER (COMMA IDENTIFIER)*                       #ParamIdentifiers
-   | VALUE (COMMA VALUE)*                                 #ParamValues
+   : (expression) (COMMA expression)*   #parameterListExpression
    ;
 
 callFunctios
-   : IDENTIFIER LPAREN (expression (COMMA expression)*)? RPAREN                          #CallNormal
-   | IDENTIFIER LPAREN BACKTICK (expression (COMMA expression)*)? BACKTICK RPAREN SEMICOLON #CallBacktick
+   : IDENTIFIER (DOT IDENTIFIER)? LPAREN (expression (ARROW expression)? (COMMA expression)*)? RPAREN SEMICOLON?   #callFunctionLabel
+   | IDENTIFIER LPAREN BACKTICK (expression (COMMA expression)*)? BACKTICK RPAREN SEMICOLON   #callFunctionBacktick
+   ;
+constructorDeclaration
+   : CONSTRUCTOR LPAREN parameterList? RPAREN block   #constructorDeclarationLabel
    ;
 
 // ==========================================
 // القسم: الكونسول والرجوع والرمي
 // ==========================================
 consolDeclaration
-   : CONSOL DOT LOG LPAREN expression (COMMA expression)* RPAREN SEMICOLON               #ConsoleLog
+   : CONSOL DOT (LOG | expression) LPAREN expression (COMMA expression)* RPAREN SEMICOLON?   #consolDeclarationLabel
    ;
 
 returnStatement
-   : RETURN expression SEMICOLON                     #ReturnExpr
+   : RETURN expression? SEMICOLON   #returnStatementLabel
    ;
 
 throwStatement
-   : THROW NEW IDENTIFIER LPAREN STRING_CONTENT RPAREN SEMICOLON #ThrowError
+   : THROW NEW IDENTIFIER LPAREN STRING_CONTENT RPAREN SEMICOLON   #throwStatementLabel
    ;
 // ==========================================
 // القسم: التعابير والكتل
 // ==========================================
 
 expressionStatement
-   : expression SEMICOLON                             #ExprStmt
+   : expression SEMICOLON   #expressionStatementLabel
    ;
 
 expression
-   : IDENTIFIER                                       #ExprIdentifier
-   | VALUE                                            #ExprValue
-   | STRING_CONTENT                                   #ExprString
-   | TRUE                                             #ExprTrue
-   | FALSE                                            #ExprFalse
-   | callFunctios                                     #ExprCall
-   | variableDeclaration                              #ExprVarDecl
+   : IDENTIFIER   #expressionIdentifier
+   | VALUE   #expressionValue
+   | STRING_CONTENT   #expressionString
+   | TRUE   #expressionTrue
+   | FALSE   #expressionFalse
+   | NULL   #expressionNull
+   | callFunctios   #expressionCallFunction
+   | variableDeclaration   #expressionVariableDeclaration
+   | arrayLiteral   #expressionArrayLiteral
+   | tupleLiteral   #expressionTupleLiteral
+   | enumValue   #expressionEnumValue
+   | typeAssertion   #expressionTypeAssertion
+   | thisStatement   #expressionThis
+   | objectLiteral   #expressionObjectLiteral
+   | expression DOT IDENTIFIER (AS type)?   #expressionDotIdentifier
+   | expression LBRACKET expression RBRACKET   #expressionBracket
+   | expression OR expression   #expressionOr
+   | constructorDeclaration   #expressionConstructor
+   | consolDeclaration   #expressionConsole
+   | NOT expression   #expressionNot
    ;
 
 block
-   : LBRACE statement* RBRACE                         #BlockStatements
+   : LBRACE statement* RBRACE   #blockLabel
    ;
 
 // ==========================================
 // القسم: this و emit
 // ==========================================
 thisStatement
-   : THIS DOT IDENTIFIER ASSIGN IDENTIFIER SEMICOLON  #ThisAssignment
+   : THIS (DOT expression)+ (ASSIGN (expression) SEMICOLON)?   #thisStatementLabel
    ;
 
 emitStatement
-   : THIS DOT IDENTIFIER DOT EMIT LPAREN objectLiteral RPAREN SEMICOLON? #EmitCall
+   : THIS DOT IDENTIFIER DOT EMIT LPAREN objectLiteral RPAREN SEMICOLON?   #emitStatementLabel
    ;
 
 objectLiteral
-   : LBRACE objectProperty (COMMA objectProperty)* RBRACE #ObjectLiteralDef
+   : LBRACE objectProperty (COMMA objectProperty)* RBRACE SEMICOLON?   #objectLiteralLabel
    ;
 
 objectProperty
-   : IDENTIFIER COLON (STRING_CONTENT | VALUE)            #ObjectPropertyPair
+   : IDENTIFIER COLON (STRING_CONTENT | VALUE | thisStatement | IDENTIFIER | arrayLiteral )   #objectPropertyLabel
    ;
 
 // ==========================================
@@ -264,61 +295,74 @@ objectProperty
 // ==========================================
 
 arrayLiteral
-   : LBRACKET (VALUE (COMMA VALUE)*)? RBRACKET            #ArrayValues
-   | LBRACKET (STRING_CONTENT (COMMA STRING_CONTENT)*)? RBRACKET  #ArrayStrings
-   | LBRACKET mapLiteral (COMMA mapLiteral COMMA?)*  RBRACKET     #ArrayOfMaps
-   ;
-
-mapLiteral
-   : LBRACE IDENTIFIER COLON (VALUE | STRING_CONTENT) (COMMA IDENTIFIER COLON (VALUE | STRING_CONTENT))* RBRACE #  Mapliteral
+   : LBRACKET (VALUE (COMMA VALUE)*)? RBRACKET   #arrayLiteralValueLabel
+   | LBRACKET (STRING_CONTENT (COMMA STRING_CONTENT)*)? RBRACKET   #arrayLiteralStringLabel
+   | LBRACKET (objectLiteral | spreadElement | expression) (COMMA (objectLiteral | spreadElement | expression) COMMA?)*  RBRACKET  #arrayLiteralComplexLabel
    ;
 
 tupleLiteral
-   : LBRACKET VALUE (COMMA VALUE)* RBRACKET              #Tupleliteral
+   : LBRACKET VALUE (COMMA VALUE)* RBRACKET   #tupleLiteralLabel
    ;
 
 // ==========================================
 // القسم: if/for في HTML
 // ==========================================
 ngDirective
-   : NG_FOR ASSIGN STRING_CONTENT                        #NgForDirective
-   | NG_IF ASSIGN STRING_CONTENT                         #NgIfDirective
+   : NG_FOR ASSIGN STRING_CONTENT   #ngForDirectiveLabel
+   | NG_IF ASSIGN STRING_CONTENT   #ngIfDirectiveLabel
    ;
 
 // ==========================================
 // القسم: الأنواع Type
 // ==========================================
 type
-   : NUMBER                                              #TypeNumber
-   | NUMBER LBRACKET RBRACKET                            #TypeNumberArray
-   | STRING                                              #TypeString
-   | BOOLEAN                                             #TypeBoolean
-   | ARRAY OPEN_TAG type CLOUSE_TAG                      #TypeGenericArray
-   | LBRACKET type (COMMA type)* RBRACKET                #TypeTuple
-   | ENUM                                                #TypeEnum
-   | ANY (LBRACKET RBRACKET)?                            #TypeAny
-   | VOID                                                #TypeVoid
-   | IDENTIFIER                                          #TypeCustom
+   : NUMBER   #numberTypeLabel
+   | NUMBER LBRACKET RBRACKET   #numberArrayTypeLabel
+   | STRING   #stringTypeLabel
+   | BOOLEAN   #booleanTypeLabel
+   | ARRAY OPEN_TAG type CLOUSE_TAG   #arrayGenericTypeLabel
+   | LBRACKET type (COMMA type)* RBRACKET   #tupleTypeLabel
+   | ENUM   #enumTypeLabel
+   | ANY (LBRACKET RBRACKET)?   #anyTypeLabel
+   | VOID   #voidTypeLabel
+   | IDENTIFIER   #identifierTypeLabel
    ;
+
 
 // ==========================================
 // القسم: الإسناد Assignment
 // ==========================================
 assignment
-   : IDENTIFIER* ASSIGN expression SEMICOLON             #AssignExpression
-   | IDENTIFIER* ASSIGN any_type*                        #AssignAnyType
+   : IDENTIFIER* ASSIGN expression SEMICOLON   #assignmentExpressionLabel
+   | IDENTIFIER* ASSIGN any_type*   #assignmentAnyTypeLabel
    ;
 
 
 any_type
-   : VALUE | COLOR_CODE | IDENTIFIER | NUMBER | STRING | ANY | LBRACKET product (COMMA product*)* RBRACKET
+   : VALUE   #anyValueLabel
+   | COLOR_CODE   #anyColorCodeLabel
+   | IDENTIFIER   #anyIdentifierLabel
+   | NUMBER   #anyNumberLabel
+   | STRING   #anyStringLabel
+   | ANY   #anyAnyLabel
+   | LBRACKET product (COMMA product*)* RBRACKET   #anyArrayProductLabel
    ;
 
 product
-   : LBRACE IDENTIFIER* COLON NUMBER* COMMA IDENTIFIER* COLON STRING COMMA IDENTIFIER* COLON STRING RBRACE #ProductType
+   : LBRACE IDENTIFIER* COLON NUMBER* COMMA IDENTIFIER* COLON STRING COMMA IDENTIFIER* COLON STRING RBRACE   #productObjectLabel
    ;
 
 
 objectCreation
-   : LET IDENTIFIER ASSIGN NEW IDENTIFIER LPAREN (expression (COMMA expression)*)? RPAREN SEMICOLON  #ObjectNew
+   : (LET | CONST) IDENTIFIER ASSIGN NEW IDENTIFIER LPAREN (expression (COMMA expression)*)? RPAREN SEMICOLON   #objectCreationLabel
    ;
+
+spreadElement
+   : ELLIPSIS IDENTIFIER   #spreadElementLabel
+   ;
+
+ifStatement
+    : IF LPAREN (expression)* RPAREN (LBRACE (statement | returnStatement)* RBRACE)? (ELSE LBRACE statement RBRACE)?   #ifStatementLabel
+    ;
+
+

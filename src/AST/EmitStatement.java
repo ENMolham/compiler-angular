@@ -1,32 +1,40 @@
 package AST;
 
-public class EmitStatement {
-    private ObjectLiteral objectLiteral;
+public class EmitStatement extends Statement {
+    private String identifier;              // يمثّل IDENTIFIER قبل emit
+    private ObjectLiteral objectLiteral;    // يمثّل objectLiteral داخل الأقواس
+
+    public String getIdentifier() {
+        return identifier;
+    }
+    public void setIdentifier(String identifier) {
+        this.identifier = identifier;
+    }
 
     public ObjectLiteral getObjectLiteral() {
         return objectLiteral;
     }
-
     public void setObjectLiteral(ObjectLiteral objectLiteral) {
         this.objectLiteral = objectLiteral;
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // إذا كانت جميع الخصائص null، لا نطبع شيئًا
+        if (identifier == null && objectLiteral == null) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("EmitStatement:\n");
+        printIndent(indent);
+        System.out.println("EmitStatement");
 
-        sb.append(indent).append("  ObjectLiteral:\n");
-        if (objectLiteral != null) {
-            sb.append(objectLiteral);
-        } else {
-            sb.append(indent).append("    null\n");
+        if (identifier != null) {
+            printIndent(indent + "  ");
+            System.out.println("Identifier: " + identifier);
         }
 
-        return sb.toString();
+        if (objectLiteral != null) {
+            printIndent(indent + "  ");
+            System.out.println("ObjectLiteral:");
+            objectLiteral.print(indent + "    ");
+        }
     }
 }

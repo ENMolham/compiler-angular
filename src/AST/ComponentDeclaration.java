@@ -3,30 +3,27 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ComponentDeclaration {
+public class ComponentDeclaration extends Declaration {
     private List<ComponentBody> componentBodyArrayList = new ArrayList<>();
-
-    public List<ComponentBody> getComponentBodyArrayList() {
-        return componentBodyArrayList;
-    }
 
     public void setComponentBodyArrayList(List<ComponentBody> componentBodyArrayList) {
         this.componentBodyArrayList = componentBodyArrayList;
     }
 
     @Override
-    public String toString() {
-        return toString("    ");
-    }
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("ComponentBody:{\n");
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت القائمة فارغة أو كل العناصر null، لا نطبع شيئًا
+        boolean hasBodies = componentBodyArrayList.stream().anyMatch(body -> body != null);
+        if (!hasBodies) return;
+
+        printIndent(indent);
+        System.out.println("ComponentDeclaration {");
         for (ComponentBody body : componentBodyArrayList) {
             if (body != null) {
-                sb.append(body.toString(indent + "    "));
+                body.print(indent + "  ");
             }
         }
-        sb.append(indent).append("}\n");
-        return sb.toString();
+        printIndent(indent);
+        System.out.println("}");
     }
 }

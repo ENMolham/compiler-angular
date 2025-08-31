@@ -3,35 +3,30 @@ package AST;
 import java.util.ArrayList;
 import java.util.List;
 
-public class EnumeratorList {
-    private List<String> enumerators = new ArrayList<>();
-
-    public List<String> getEnumerators() {
-        return enumerators;
-    }
-
-    public void setEnumerators(List<String> enumerators) {
-        this.enumerators = enumerators;
-    }
+public class EnumeratorList extends ASTNode {
+    private final List<String> enumerators = new ArrayList<>();
 
     public void addEnumerator(String name) {
         this.enumerators.add(name);
     }
 
-    @Override
-    public String toString() {
-        return toString("");
+    public List<String> getEnumerators() {
+        return enumerators;
     }
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("EnumeratorList:\n");
+    @Override
+    public void print(String indent) {
+        // إذا كانت القائمة فارغة، لا نطبع شيئًا
+        if (enumerators.isEmpty()) return;
+
+        printIndent(indent);
+        System.out.println("EnumeratorList {");
+        String childIndent = indent + "    ";
         for (String enumName : enumerators) {
-            sb.append(indent).append("  - ").append(enumName).append("\n");
+            printIndent(childIndent);
+            System.out.println("- " + enumName);
         }
-        if (enumerators.isEmpty()) {
-            sb.append(indent).append("  (empty)\n");
-        }
-        return sb.toString();
+        printIndent(indent);
+        System.out.println("}");
     }
 }

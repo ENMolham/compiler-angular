@@ -1,7 +1,16 @@
 package AST;
 
-public class EnumDeclaration {
-    private EnumeratorList enumeratorList;
+public class EnumDeclaration extends Statement {
+    private String name;                   // الاسم من IDENTIFIER
+    private EnumeratorList enumeratorList; // القائمة
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
 
     public EnumeratorList getEnumeratorList() {
         return enumeratorList;
@@ -12,21 +21,26 @@ public class EnumDeclaration {
     }
 
     @Override
-    public String toString() {
-        return toString("");
-    }
+    public void print(String indent) {
+        // تحقق أولاً: إذا كانت جميع الخصائص null، لا نطبع شيئًا
+        if (name == null && enumeratorList == null) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("EnumDeclaration:\n");
+        printIndent(indent);
+        System.out.println("EnumDeclaration {");
+        String childIndent = indent + "    ";
 
-        sb.append(indent).append("  EnumeratorList:\n");
-        if (enumeratorList != null) {
-            sb.append(enumeratorList.toString(indent + "    "));
-        } else {
-            sb.append(indent).append("    null\n");
+        if (name != null) {
+            printIndent(childIndent);
+            System.out.println("name: " + name);
         }
 
-        return sb.toString();
+        if (enumeratorList != null) {
+            printIndent(childIndent);
+            System.out.println("EnumeratorList:");
+            enumeratorList.print(childIndent + "    ");
+        }
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }

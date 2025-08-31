@@ -28,6 +28,7 @@ HTML_ELEMENT    : 'div'
                 | 'form'
                 | 'label'
                 | 'input'
+                | 'textarea'
                 | 'br'
                 | 'main'
                 | 'app' DASH IDENTIFIER
@@ -58,7 +59,11 @@ CSS_PROPERTY    : 'border'
                 | 'font-size'
                 | 'align-self'
                 | 'color'
+                | 'inline-block'
                 ;
+IF              :'if' ;
+ELSE            :'else';
+IMPLEMENTS      : 'implements' ;
 COMPONENT       : 'Component';
 SELECTOR        : 'selector' ;
 TEMPLATE_URL    : 'templateUrl' ;
@@ -107,7 +112,10 @@ FROM            : 'from' ;
 SHOW            : 'show';
 THROW           : 'throw';
 EMIT            : 'emit' ;
+NULL            : 'null' ;
 DECORATOR       : '@' ;
+OR              : '||' ;
+ELLIPSIS        : '...' ;
 DASH            : '-';
 UNDERSCORE      : '_';
 COLON           : ':';
@@ -132,12 +140,17 @@ TAG_OPEN_SLASH  : '</';
 HASH            : '#';
 SDOLAR          :'$';
 SLASH           : '/' ;
+NOT             :'!';
 FOR_LOOP: 'for';
 STRING_CONTENT
-                : '\'' (~['\\])* '\''
-                | QUOTE (~["\\])* QUOTE
-                | '\'' ROOT | PLATFORM | ANY | IDENTIFIER '\''
-                ;
+    : '\'' (ESC_SEQ | ~['\\])* '\''
+    | '"' (ESC_SEQ | ~["\\])* '"'
+    ;
+
+fragment ESC_SEQ
+    : '\\' .
+    ;
+
 VALUE           : [0-9]+ | '"' (~["\\])* '"'
                 | [0-9]+ DOT [0-9]+ LETTER?
                 | NUMBER_WITH_UNIT WHITESPACE? KEYWORD WHITESPACE? COLOR_CODE

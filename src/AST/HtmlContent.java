@@ -2,7 +2,7 @@ package AST;
 
 import java.util.List;
 
-public class HtmlContent {
+public class HtmlContent extends ASTNode {
     private List<String> interpolations;
     private String textContent;
     private String identifier;
@@ -25,28 +25,42 @@ public class HtmlContent {
     }
 
     @Override
-    public String toString() {
-        return toString("    ");
-    }
+    public void print(String indent) {
+        // تحقق أولي: إذا كانت جميع الخصائص فارغة أو null ولم يكن هناك colon
+        if ((interpolations == null || interpolations.isEmpty()) &&
+                textContent == null &&
+                identifier == null &&
+                !hasColonAfterIdentifier) return;
 
-    public String toString(String indent) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(indent).append("HtmlContent:\n");
+        printIndent(indent);
+        System.out.println("HtmlContent {");
+
         if (interpolations != null && !interpolations.isEmpty()) {
-            sb.append(indent).append("Interpolations:\n");
+            printIndent(indent + "  ");
+            System.out.println("Interpolations:");
             for (String interp : interpolations) {
-                sb.append(indent).append("- ").append(interp).append("\n");
+                printIndent(indent + "    ");
+                System.out.println(interp);
             }
         }
-        if(textContent != null){
-            sb.append(indent).append("TextContent: ").append(textContent).append("\n");
+
+        if (textContent != null) {
+            printIndent(indent + "  ");
+            System.out.println("TextContent: " + textContent);
         }
-        if(identifier != null){
-            sb.append(indent).append("Content: ").append(identifier).append("\n");
+
+        if (identifier != null) {
+            printIndent(indent + "  ");
+            System.out.println("Identifier: " + identifier);
+
+            // نطبع colon فقط إذا كان true
+            if (hasColonAfterIdentifier) {
+                printIndent(indent + "  ");
+                System.out.println("HasColonAfterIdentifier: true");
+            }
         }
-        if(textContent != null){
-            sb.append(indent).append("HasColonAfterIdentifier: ").append(hasColonAfterIdentifier).append("\n");
-        }
-        return sb.toString();
+
+        printIndent(indent);
+        System.out.println("}");
     }
 }
